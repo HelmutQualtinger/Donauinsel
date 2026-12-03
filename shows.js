@@ -8,29 +8,29 @@
   const palettes = [[1, .25, .2], [1, .75, .2], [.3, 1, .4], [.3, .7, 1], [.9, .3, 1], [1, 1, .85], [1, .5, .15], [.2, 1, .9]];
 
   function buildFireworks(tw) {
-    const N = 6000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), g = new THREE.BufferGeometry();
+    const N = 16000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), g = new THREE.BufferGeometry();
     pos.fill(-1e5); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-    const mat = new THREE.PointsMaterial(Object.assign({ size: 30, map: new THREE.CanvasTexture(c), vertexColors: true, sizeAttenuation: true }, AMB));
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,1)'); gr.addColorStop(.42, 'rgba(255,255,255,.35)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const mat = new THREE.PointsMaterial(Object.assign({ size: 15, map: new THREE.CanvasTexture(c), vertexColors: true, sizeAttenuation: true }, AMB));
     const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
-    const vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N), base = new Float32Array(N * 3), drag = new Float32Array(N), grav = new Float32Array(N);
-    return { N, pos, col, g, pts, vel, life, max, base, drag, grav, head: 0, rockets: [], next: 1, finale: 0, tw };
+    const vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N), base = new Float32Array(N * 3), drag = new Float32Array(N), grav = new Float32Array(N), kind = new Uint8Array(N);
+    return { N, pos, col, g, pts, vel, life, max, base, drag, grav, kind, head: 0, rockets: [], next: 1, finale: 0, tw };
   }
-  function emit(F, x, y, z, vx, vy, vz, c, life, drag, grav) {
+  function emit(F, x, y, z, vx, vy, vz, c, life, drag, grav, kind) {
     const i = F.head; F.head = (F.head + 1) % F.N; const k = i * 3;
     F.pos[k] = x; F.pos[k + 1] = y; F.pos[k + 2] = z; F.vel[k] = vx; F.vel[k + 1] = vy; F.vel[k + 2] = vz;
-    F.base[k] = c[0]; F.base[k + 1] = c[1]; F.base[k + 2] = c[2]; F.life[i] = life; F.max[i] = life; F.drag[i] = drag; F.grav[i] = grav;
+    F.base[k] = c[0]; F.base[k + 1] = c[1]; F.base[k + 2] = c[2]; F.life[i] = life; F.max[i] = life; F.drag[i] = drag; F.grav[i] = grav; F.kind[i] = kind || 0;
   }
   function burst(F, x, y, z) {
     const c = palettes[Math.floor(Math.random() * palettes.length)], c2 = Math.random() < .4 ? palettes[Math.floor(Math.random() * palettes.length)] : c;
-    const kind = Math.random(), n = 300, sp = rnd(190, 270);
+    const kind = Math.random(), n = 380, sp = rnd(190, 270);
     for (let i = 0; i < n; i++) {
       let dx, dy, dz;
       if (kind < .25) { const a = i / n * 6.2832, r = Math.random() < .5 ? 1 : .55; dx = Math.cos(a) * r; dy = Math.sin(a) * r * .9; dz = 0.0; const t = Math.random() * 6.28, ca = Math.cos(t), sa = Math.sin(t); const nx = dx * ca - dz * sa; dz = dx * sa + dz * ca; dx = nx }   // Ring
       else { const u = Math.random() * 2 - 1, t = Math.random() * 6.2832, s = Math.sqrt(1 - u * u); dx = s * Math.cos(t); dy = u; dz = s * Math.sin(t) }                    // Kugel
       const v = sp * (kind < .25 ? 1 : (.55 + .45 * Math.random()));
-      emit(F, x, y, z, dx * v, dy * v, dz * v, i % 2 ? c : c2, rnd(2.6, 3.8), 1.4, 22);
+      emit(F, x, y, z, dx * v, dy * v, dz * v, i % 2 ? c : c2, rnd(2.6, 3.8), 1.4, 22, 1);
     }
     for (let i = 0; i < 26; i++) emit(F, x, y, z, rnd(-40, 40), rnd(-40, 40), rnd(-40, 40), [1, .9, .6], rnd(1.4, 2.8), .6, 14);   // Glitzern
   }
@@ -47,11 +47,14 @@
     const P = F.pos, V = F.vel, C = F.col, B = F.base, boost = night ? 1 : .8;
     for (let i = 0; i < F.N; i++) {
       const k = i * 3; if (F.life[i] <= 0) { if (P[k + 1] > -9e4) { P[k + 1] = -1e5; C[k] = C[k + 1] = C[k + 2] = 0 } continue }
-      F.life[i] -= dt; const d = Math.exp(-F.drag[i] * dt);
+      F.life[i] -= dt; const d = Math.exp(-F.drag[i] * dt), px = P[k], py = P[k + 1], pz = P[k + 2];
+      if (F.kind[i] === 1 && F.life[i] > .35 && Math.random() < .3) {         // Schweif: Spurpunkt hinter dem Funken
+        const u = Math.random(); emit(F, px - V[k] * dt * u, py - V[k + 1] * dt * u, pz - V[k + 2] * dt * u, V[k] * .05, V[k + 1] * .05, V[k + 2] * .05, [B[k], B[k + 1], B[k + 2]], .55, 2.5, 6, 2)
+      }
       V[k] *= d; V[k + 1] = V[k + 1] * d - F.grav[i] * dt; V[k + 2] *= d;
       P[k] += V[k] * dt; P[k + 1] += V[k + 1] * dt; P[k + 2] += V[k + 2] * dt;
-      const f = Math.pow(Math.max(0, F.life[i] / F.max[i]), 1.3) * (.75 + .25 * Math.random()) * boost;
-      C[k] = B[k] * f; C[k + 1] = B[k + 1] * f; C[k + 2] = B[k + 2] * f;
+      const q = Math.max(0, F.life[i] / F.max[i]), f = Math.min(1, q * 3) * (.8 + .2 * Math.random()) * boost, w = Math.max(0, q * 2.2 - 1.2);   // w: weißglühend zu Beginn
+      C[k] = (B[k] + (1 - B[k]) * w) * f; C[k + 1] = (B[k + 1] + (1 - B[k + 1]) * w) * f; C[k + 2] = (B[k + 2] + (1 - B[k + 2]) * w) * f;
     }
     F.g.attributes.position.needsUpdate = true; F.g.attributes.color.needsUpdate = true;
   }
