@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Circuitus Insulae Danubiae – Donauinsel Rennen</title>
+<meta name="description" content="3D-Radrennen über die gesamte Donauinsel in Wien im Rom-Look – per Bluetooth-Ergometer steuerbar, mit Nachtmodus und echtem Sternhimmel.">
+<meta name="theme-color" content="#1b1410">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Donauinsel">
+<meta property="og:type" content="website"><meta property="og:locale" content="de_AT">
+<meta property="og:title" content="Circuitus Insulae Danubiae – Donauinsel Rennen">
+<meta property="og:description" content="3D-Radrennen über die gesamte Donauinsel in Wien im Rom-Look, per Ergometer steuerbar.">
+<meta property="og:url" content="https://helmutqualtinger.github.io/Donauinsel/"><meta property="og:image" content="https://helmutqualtinger.github.io/Donauinsel/assets/preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Circuitus Insulae Danubiae – Donauinsel Rennen">
+<meta name="twitter:description" content="3D-Radrennen über die gesamte Donauinsel in Wien im Rom-Look, per Ergometer steuerbar."><meta name="twitter:image" content="https://helmutqualtinger.github.io/Donauinsel/assets/preview.jpg">
+
 <style>
   :root{--gold:#e3b95b;--terra:#b5583a;--stone:#efe2c2;--ink:#2a1d14}
   *{box-sizing:border-box}
@@ -129,6 +143,7 @@
     <div id="loadtxt" style="font-size:12px;opacity:.8;margin-bottom:12px">Lade Karten- und Höhendaten …</div>
     <button class="btn" id="btnStart" disabled>Start</button>
     <button class="btn alt" id="btnStartErgo" disabled>Ergometer verbinden &amp; starten</button>
+    <button class="btn alt" id="btnInstall" hidden>App installieren</button>
   </div>
 </div>
 
@@ -1055,5 +1070,14 @@ requestAnimationFrame(loop);
 </script>
 <script src="night_sky.js?v=7"></script>
 <script src="panels.js?v=1"></script>
+<script>
+/* Web-App: installierbar (Chrome/Edge: Knopf „App installieren“; iOS: Teilen ▸ Zum Home-Bildschirm) und offline-fähig */
+(()=>{let dp=null;const b=document.getElementById('btnInstall');
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;b.hidden=false});
+  b.addEventListener('click',async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;b.hidden=true});
+  addEventListener('appinstalled',()=>{b.hidden=true});
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
 </body>
 </html>
