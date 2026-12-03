@@ -7,20 +7,47 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const palettes = [[1, .25, .2], [1, .75, .2], [.3, 1, .4], [.3, .7, 1], [.9, .3, 1], [1, 1, .85], [1, .5, .15], [.2, 1, .9]];
 
+  function waterLevelNear(x, z) {                      // Wasserspiegel (Szenen-y) am nächsten Wasserrasterpunkt; der Fluss hat Gefälle, ist also nicht überall y=0
+    const i0 = Math.round((x - GX0) / STEP), j0 = Math.round((z - GZ0) / STEP);
+    for (let r = 0; r < 140; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const i = i0 + di, j = j0 + dj; if (i < 0 || j < 0 || i >= NX || j >= NZ) continue;
+      const k = j * NX + i; if (CLS[k] !== 255 && Hf[k] < -.3) return WLf ? WLf[k] : 0;
+    }
+    return 0;
+  }
+  let maskTex = null; const getMask = () => maskTex || (maskTex = waterMask());
+  function waterMask() {                              // 1 = Wasserzelle (Gelände unter dem Wasserspiegel), sonst 0; Auflösung wie das Höhenraster
+    const d = new Uint8Array(NX * NZ); for (let k = 0; k < d.length; k++) d[k] = (CLS[k] !== 255 && Hf[k] < -.3) ? 255 : 0;
+    const t = new THREE.DataTexture(d, NX, NZ, THREE.RedFormat, THREE.UnsignedByteType); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+  }
   function buildFireworks(tw) {
     const N = 16000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), g = new THREE.BufferGeometry();
     pos.fill(-1e5); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,1)'); gr.addColorStop(.42, 'rgba(255,255,255,.35)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-    const mat = new THREE.PointsMaterial(Object.assign({ size: 15, map: new THREE.CanvasTexture(c), vertexColors: true, sizeAttenuation: true }, AMB));
+    const size = new Float32Array(N); g.setAttribute('size', new THREE.BufferAttribute(size, 1));
+    const mat = new THREE.ShaderMaterial(Object.assign({           // scharfe Funken: harte Kreiskante statt weicher Sprite-Textur
+      uniforms: { uScale: { value: 300 } },
+      vertexShader: 'attribute float size; varying vec3 vC; uniform float uScale; void main(){ vC=color; if(position.y<.5){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.; return; } vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=max(1.6,size*uScale/-mv.z); gl_Position=projectionMatrix*mv; }',
+      fragmentShader: 'varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=1.-smoothstep(.72,1.,r); if(a<.01) discard; gl_FragColor=vec4(vC*a*1.25,1.); }',
+      vertexColors: true
+    }, AMB));
     const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
+    // Spiegelung im Fluss: gleiche Funken, an der Wasserfläche (y=0) gespiegelt. Bildposition = Schnittpunkt Blickstrahl/Wasserfläche, deshalb
+    // verdecken Ufer, Brücken und Bäume sie korrekt und sie erscheinen nur dort, wo Wasser zu sehen ist. Leicht gekräuselt, senkrecht gestreckt, gedämpft.
+    const mat2 = new THREE.ShaderMaterial(Object.assign({
+      uniforms: { uScale: { value: 300 }, uT: { value: 0 }, uK: { value: .42 }, uMask: { value: getMask() }, uG: { value: new THREE.Vector4(GX0, GZ0, STEP, 0) }, uN: { value: new THREE.Vector2(NX, NZ) }, uWL: { value: waterLevelNear(tw.x, tw.z) } },
+      vertexShader: 'attribute float size; varying vec3 vC; varying vec2 vM; uniform float uScale, uT, uWL; uniform vec4 uG; uniform vec2 uN; void main(){ vC=color; vec3 P=position; if(P.y<-9e4||cameraPosition.y<uWL+1.){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.; return; } P.y=2.*uWL-P.y; vec3 C=cameraPosition; float s=(C.y-uWL)/(C.y-P.y); vec3 Q=C+(P-C)*s; Q.y=uWL+.06;'
+        + ' float w=(1.+.4*sin(P.y*.05))*(.6+.05*length(Q-C)); Q.x+=1.4*sin(Q.z*.55+uT*2.1+P.x*.1+P.y*.2)*w; Q.z+=1.4*cos(Q.x*.5+uT*1.7+P.y*.15)*w; vM=(vec2(Q.x-uG.x,Q.z-uG.y)/uG.z+.5)/uN; gl_Position=projectionMatrix*viewMatrix*vec4(Q,1.); gl_PointSize=clamp(max(2.,size*2.4*uScale/length(P-C)),2.,40.); }',
+      fragmentShader: 'varying vec3 vC; varying vec2 vM; uniform float uK; uniform sampler2D uMask; void main(){ if(vM.x<0.||vM.y<0.||vM.x>1.||vM.y>1.) discard; float wm=smoothstep(.55,.9,texture2D(uMask,vM).r); if(wm<.02) discard; vec2 q=(gl_PointCoord-.5)*2.; float r=length(vec2(q.x*3.,q.y)); float a=1.-smoothstep(.55,1.,r); a*=.8+.2*sin(q.y*9.); if(a<.01) discard; gl_FragColor=vec4(vC*a*uK*wm,1.); }',
+      vertexColors: true
+    }, AMB));
+    const refl = new THREE.Points(g, mat2); refl.frustumCulled = false; refl.renderOrder = 4; scene.add(refl);
     const vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N), base = new Float32Array(N * 3), drag = new Float32Array(N), grav = new Float32Array(N), kind = new Uint8Array(N);
-    return { N, pos, col, g, pts, vel, life, max, base, drag, grav, kind, head: 0, rockets: [], next: 1, finale: 0, tw };
+    return { N, size, pos, col, g, pts, refl, vel, life, max, base, drag, grav, kind, head: 0, rockets: [], next: 1, finale: 0, tw };
   }
   function emit(F, x, y, z, vx, vy, vz, c, life, drag, grav, kind) {
     const i = F.head; F.head = (F.head + 1) % F.N; const k = i * 3;
     F.pos[k] = x; F.pos[k + 1] = y; F.pos[k + 2] = z; F.vel[k] = vx; F.vel[k + 1] = vy; F.vel[k + 2] = vz;
-    F.base[k] = c[0]; F.base[k + 1] = c[1]; F.base[k + 2] = c[2]; F.life[i] = life; F.max[i] = life; F.drag[i] = drag; F.grav[i] = grav; F.kind[i] = kind || 0;
+    F.base[k] = c[0]; F.base[k + 1] = c[1]; F.base[k + 2] = c[2]; F.life[i] = life; F.max[i] = life; F.drag[i] = drag; F.grav[i] = grav; F.kind[i] = kind || 0; F.size[i] = kind === 2 ? 2.6 : kind === 1 ? 6 : 4.5;
   }
   function burst(F, x, y, z) {
     const c = palettes[Math.floor(Math.random() * palettes.length)], c2 = Math.random() < .4 ? palettes[Math.floor(Math.random() * palettes.length)] : c;
@@ -56,16 +83,30 @@
       const q = Math.max(0, F.life[i] / F.max[i]), f = Math.min(1, q * 3) * (.8 + .2 * Math.random()) * boost, w = Math.max(0, q * 2.2 - 1.2);   // w: weißglühend zu Beginn
       C[k] = (B[k] + (1 - B[k]) * w) * f; C[k + 1] = (B[k + 1] + (1 - B[k + 1]) * w) * f; C[k + 2] = (B[k + 2] + (1 - B[k + 2]) * w) * f;
     }
-    F.g.attributes.position.needsUpdate = true; F.g.attributes.color.needsUpdate = true;
+    F.g.attributes.size.needsUpdate = true; F.pts.material.uniforms.uScale.value = F.refl.material.uniforms.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 2; F.refl.material.uniforms.uT.value = t; F.g.attributes.position.needsUpdate = true; F.g.attributes.color.needsUpdate = true;
   }
 
+  let WLaser = 0;
+  function laserReflMat() {
+    return new THREE.ShaderMaterial(Object.assign({
+      side: THREE.DoubleSide,
+      uniforms: { uC: { value: new THREE.Color(1, 1, 1) }, uOp: { value: 0 }, uMask: { value: getMask() }, uG: { value: new THREE.Vector4(GX0, GZ0, STEP, 0) }, uN: { value: new THREE.Vector2(NX, NZ) }, uT: { value: 0 }, uWL: { value: WLaser } },
+      vertexShader: 'varying vec2 vM; uniform vec4 uG; uniform vec2 uN; uniform float uT, uWL; void main(){ vec3 P=(modelMatrix*vec4(position,1.)).xyz; vec3 C=cameraPosition; if(cameraPosition.y<uWL+1.){ gl_Position=vec4(2.,2.,2.,1.); vM=vec2(-1.); return; } P.y=2.*uWL-P.y; float s=(C.y-uWL)/(C.y-P.y); vec3 Q=C+(P-C)*s; Q.y=uWL+.06;'
+        + ' float w=.6+.04*length(Q-C); Q.x+=1.2*sin(Q.z*.5+uT*2.0)*w; Q.z+=1.2*cos(Q.x*.45+uT*1.6)*w; vM=(vec2(Q.x-uG.x,Q.z-uG.y)/uG.z+.5)/uN; gl_Position=projectionMatrix*viewMatrix*vec4(Q,1.); }',
+      fragmentShader: 'varying vec2 vM; uniform vec3 uC; uniform float uOp; uniform sampler2D uMask; void main(){ if(vM.x<0.||vM.y<0.||vM.x>1.||vM.y>1.) discard; float wm=smoothstep(.55,.9,texture2D(uMask,vM).r); if(wm<.02) discard; gl_FragColor=vec4(uC*uOp*wm*.45,1.); }'
+    }, AMB));
+  }
   function buildLasers(br) {
+    WLaser = waterLevelNear(br.x, br.z);
     const grp = new THREE.Group(), geo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true); geo.translate(0, .5, 0);
     const beams = [], NB = 14, span = 330;
     for (let i = 0; i < NB; i++) {
       const u = i / (NB - 1) * 2 - 1, o = new THREE.Group(), mk = (r, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial(Object.assign({ color: 0x44ff88, opacity: op, side: THREE.DoubleSide }, AMB))); m.scale.set(r, 1, r); m.frustumCulled = false; m.renderOrder = 4; o.add(m); return m };
       o.position.set(br.x + br.dx * u * span, br.y + 1.2, br.z + br.dz * u * span);
-      const core = mk(.3, .9), halo = mk(1.3, .3); grp.add(o); beams.push({ o, core, halo, i, u });
+      const core = mk(.3, .9), halo = mk(1.3, .3);
+      // Spiegelbild: gleiche Zylinder, an der Wasserfläche gespiegelt und (wie beim Feuerwerk) auf die Wasserfläche projiziert, nur über Wasser sichtbar
+      const rm = () => { const m = new THREE.Mesh(geo, laserReflMat()); m.frustumCulled = false; m.renderOrder = 3; o.add(m); return m };
+      const rcore = rm(), rhalo = rm(); grp.add(o); beams.push({ o, core, halo, rcore, rhalo, i, u });
     }
     scene.add(grp); return { grp, beams, br };
   }
@@ -80,7 +121,10 @@
       else { const a = (i % 2 ? 1 : -1) * (.25 + .5 * (.5 + .5 * Math.sin(t * 1.6 + b.u * 3))); dir.copy(n).multiplyScalar(Math.sin(a)).addScaledVector(UP, Math.cos(a)) }  // Wellen
       dir.normalize(); b.o.quaternion.setFromUnitVectors(UP, dir);
       col.setHSL(((i * .06 + t * .04 + (m === 3 ? .5 : 0)) % 1 + 1) % 1, 1, .55);
-      for (const [mesh, k] of [[b.core, 1], [b.halo, .25]]) { mesh.scale.y = LEN; mesh.material.color.copy(col); if (k === 1) mesh.material.color.lerp(new THREE.Color(1, 1, 1), .5); mesh.material.opacity = (k === 1 ? .95 : .35) * boost }
+      for (const [mesh, k, rf] of [[b.core, 1, b.rcore], [b.halo, .25, b.rhalo]]) {
+        mesh.scale.y = LEN; mesh.material.color.copy(col); if (k === 1) mesh.material.color.lerp(new THREE.Color(1, 1, 1), .5); mesh.material.opacity = (k === 1 ? .95 : .35) * boost;
+        rf.scale.copy(mesh.scale); rf.material.uniforms.uC.value.copy(mesh.material.color); rf.material.uniforms.uOp.value = mesh.material.opacity; rf.material.uniforms.uT.value = t;
+      }
     }
   }
 
@@ -97,7 +141,7 @@
     LS = buildLasers({ x: nearest.x, z: nearest.z, y: nearest.y, dx: dx / l, dz: dz / l });
     built = true;
   }
-  function setOn(v) { on = v; try { localStorage.setItem('donauinsel.show', v ? '1' : '0') } catch (e) { } const c = document.getElementById('cShow'); if (c) c.checked = v; if (!v) { if (FW) FW.pts.visible = false; if (LS) LS.grp.visible = false } }
+  function setOn(v) { on = v; try { localStorage.setItem('donauinsel.show', v ? '1' : '0') } catch (e) { } const c = document.getElementById('cShow'); if (c) c.checked = v; if (!v) { if (FW) FW.pts.visible = FW.refl.visible = false; if (LS) LS.grp.visible = false } }
   try { on = localStorage.getItem('donauinsel.show') !== '0' } catch (e) { }
   const cb = document.getElementById('cShow'); if (cb) { cb.checked = on; cb.addEventListener('change', e => setOn(e.target.checked)) }
   addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) setOn(!on) });
@@ -107,10 +151,10 @@
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (!built) { tryBuild(); if (!built) return; setOn(on) }
     const night = typeof nightOn === 'function' && nightOn();
-    if (!on || !night) { FW.pts.visible = false; LS.grp.visible = false; return }       // Lichteffekte nur bei Nacht
+    if (!on || !night) { FW.pts.visible = FW.refl.visible = false; LS.grp.visible = false; return }       // Lichteffekte nur bei Nacht
     const cp = camera.position, t = now / 1000;
     const dT = Math.hypot(cp.x - FW.tower.x, cp.z - FW.tower.z), dB = Math.hypot(cp.x - LS.br.x, cp.z - LS.br.z);
-    FW.pts.visible = dT < 5000; LS.grp.visible = dB < 5000;
+    FW.pts.visible = FW.refl.visible = dT < 5000; LS.grp.visible = dB < 5000;
     if (FW.pts.visible) stepFireworks(FW, dt, t, FW.tower, night);
     if (LS.grp.visible) stepLasers(LS, t, night);
   }

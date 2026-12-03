@@ -337,13 +337,13 @@ const hash=(i)=>{let t=Math.imul(i,2654435761)>>>0;t^=t>>>15;return(t&1023)/1023
 /* ---------- Gelände, Wasser, Randmauer ---------- */
 const CCOL={0:'#8e9b57',1:'#5b7240',2:'#55766a',3:'#a9a190',4:'#dcc99b',5:'#b3a28a',6:'#7f8652',7:'#76a653',8:'#b4a85e',9:'#a89a85'};
 const CRGB={};for(const k in CCOL){const c=new THREE.Color(CCOL[k]);CRGB[k]=[c.r,c.g,c.b]}
-const waterTex=[];
+const waterTex=[],waterMats=[];
 function buildTerrain(){
   const inb=(i,j)=>i>=0&&j>=0&&i<NX&&j<NZ&&CLS[j*NX+i]!==255;
   const quad=(i,j)=>inb(i,j)&&inb(i+1,j)&&inb(i,j+1)&&inb(i+1,j+1);
   const tm=new THREE.MeshStandardMaterial({vertexColors:true,map:tx(TEX.grain,1,1),roughness:1,metalness:0});
   const wm=new THREE.MeshPhongMaterial({map:tx(TEX.water,1,1),color:0xffffff,specular:0xffd9a0,shininess:70,transparent:true,opacity:.9});
-  waterTex.push(wm.map);
+  waterTex.push(wm.map);waterMats.push(wm);
   const wallM=mat(arcadeTex(2));
   for(let r0=0;r0<NZ-1;r0+=CHROWS){
     const r1=Math.min(NZ-1,r0+CHROWS);
@@ -677,7 +677,7 @@ function buildLandmarks(){
 let RS0=0,RS1=0,PLACES=[];
 function buildWorld(){
   if(world){scene.remove(world)}
-  world=new THREE.Group();scene.add(world);chunksVis.length=0;waterTex.length=0;bridgeInfo.length=0;sites.length=0;
+  world=new THREE.Group();scene.add(world);chunksVis.length=0;waterTex.length=0;waterMats.length=0;bridgeInfo.length=0;sites.length=0;
   rng=mulberry32(2024);makeTextures();
   buildTrackHash();
   buildTerrain();buildTrack();buildRoads();buildBuildings();buildBridges();buildTrees();buildArches();buildBanners();buildRuins();buildLandmarks();buildVienna();
@@ -1193,9 +1193,9 @@ requestAnimationFrame(loop);
   }catch(err){console.error(err);setLoad(0,'Fehler beim Laden: '+err.message+' – bitte data/process.py ausführen und per http://localhost starten.')}
 })();
 </script>
-<script src="night_sky.js?v=8"></script>
+<script src="night_sky.js?v=11"></script>
 <script src="music.js?v=10"></script>
-<script src="shows.js?v=6"></script>
+<script src="shows.js?v=14"></script>
 <script src="bikelights.js?v=5"></script>
 <script src="panels.js?v=1"></script>
 <script>

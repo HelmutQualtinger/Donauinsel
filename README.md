@@ -2,6 +2,13 @@
 
 Rennstrecke über die gesamte Donauinsel (Nord → Süd) im Rom-Look, per Ergometer steuerbar.
 
+## Screenshots
+![Verfolgerkamera am Tag: Zypressenallee, Neue Donau, Donauturm am Horizont](docs/verfolger.jpg)
+*Verfolgerkamera tagsüber mit KI-Gegnern und gelber Route*
+
+![Nachtmodus mit Vollmond, Sternen und Feuerwerk](docs/nacht.jpg)
+*Nachtmodus (Taste N) mit Mond, Sternen, Fahrradlicht und Feuerwerk*
+
 ## Starten
 `./start.sh` → http://localhost:8123 (Chrome/Edge; Web Bluetooth braucht localhost/https).
 

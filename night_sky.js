@@ -60,8 +60,8 @@
       fragmentShader: `varying vec3 vP;uniform sampler2D map;uniform mat3 inv;
         void main(){vec3 d=normalize(vP);float h=d.y;vec3 e=inv*d;float ra=atan(e.y,e.x),dec=asin(clamp(e.z,-1.,1.));
           vec2 uv=vec2(.5-ra/6.2831853,.5+dec/3.1415927);vec3 m=texture2D(map,uv).rgb;
-          m=pow(m,vec3(.9))*1.9;
-          vec3 hor=vec3(.07,.09,.16),top=vec3(.006,.012,.035);vec3 col=mix(hor,top,pow(clamp(h,0.,1.),.4));
+          m=pow(m,vec3(1.25))*1.25;
+          vec3 hor=vec3(.022,.03,.062),top=vec3(.001,.003,.012);vec3 col=mix(hor,top,pow(clamp(h,0.,1.),.3));
           col+=m*smoothstep(-.05,.18,h);col=mix(col,hor*.8,smoothstep(0.,-.12,h));gl_FragColor=vec4(col,1.);}`
     }));
     dome.renderOrder = -.9; dome.frustumCulled = false; G.add(dome); NS.dome = dome;
@@ -106,8 +106,8 @@
     NS.moonU = { sunDir: { value: new THREE.Vector3() }, e1: { value: new THREE.Vector3() }, e2: { value: new THREE.Vector3() }, m: { value: new THREE.Vector3() } };
     const mm = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: Object.assign({ map: { value: moon } }, NS.moonU),
-      vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec2 vU;uniform sampler2D map;uniform vec3 sunDir,e1,e2,m;void main(){vec2 p=(vU-.5)*2.;float r=length(p);if(r>1.)discard;
+      vertexShader: 'varying vec2 vU;varying float vH;void main(){vU=uv;vH=normalize((modelMatrix*vec4(position,1.)).xyz-cameraPosition).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying vec2 vU;varying float vH;uniform sampler2D map;uniform vec3 sunDir,e1,e2,m;void main(){if(vH<0.)discard;vec2 p=(vU-.5)*2.;float r=length(p);if(r>1.)discard;
         vec3 n=vec3(p,sqrt(max(0.,1.-r*r)));float lit=dot(n,vec3(dot(sunDir,e1),dot(sunDir,e2),-dot(sunDir,m)));
         float l=smoothstep(-.04,.06,lit)*max(lit,0.);vec3 c=texture2D(map,vU*.98+.01).rgb;
         float e=smoothstep(1.,.97,r);gl_FragColor=vec4(c*(.035+1.9*pow(l,.7))*e,e);}`
@@ -115,8 +115,8 @@
     mm.frustumCulled = false; mm.renderOrder = -.4; NS.eq.add(mm); NS.moon = mm;
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, fog: false, side: THREE.DoubleSide, uniforms: { k: { value: 1 } },
-      vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec2 vU;uniform float k;void main(){float r=length(vU-.5)*2.;float a=(pow(max(0.,1.-r),2.6)*.55+pow(max(0.,1.-r),9.)*.9)*k;gl_FragColor=vec4(vec3(.62,.72,1.)*a*1.3,1.);}'
+      vertexShader: 'varying vec2 vU;varying float vH;void main(){vU=uv;vH=normalize((modelMatrix*vec4(position,1.)).xyz-cameraPosition).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying vec2 vU;varying float vH;uniform float k;void main(){if(vH<0.)discard;float r=length(vU-.5)*2.;float a=(pow(max(0.,1.-r),3.4)*.28+pow(max(0.,1.-r),10.)*.8)*k;gl_FragColor=vec4(vec3(.62,.72,1.)*a*1.3,1.);}'
     }));
     halo.frustumCulled = false; halo.renderOrder = -.5; NS.eq.add(halo); NS.halo = halo;
     NS.hemi = scene.children.find(o => o.isHemisphereLight);
@@ -131,7 +131,7 @@
     NS.invU.value.setFromMatrix4(M).transpose();
     const ms = moonSun(t); if (NS.full) { ms.sun = ms.moon.clone().negate(); ms.illum = 1 } const md = ms.moon.clone(), z = md.clone().negate(), x = new THREE.Vector3().crossVectors(md, new THREE.Vector3(0, 0, 1)).normalize(), y = new THREE.Vector3().crossVectors(z, x);
     const place = (mesh, deg) => { mesh.matrixAutoUpdate = false; mesh.matrix.makeBasis(x, y, z).setPosition(md.clone().multiplyScalar(R * .98)); const s = 2 * R * Math.tan(deg / 2 * D2R); mesh.matrix.scale(new THREE.Vector3(s, s, 1)) };
-    place(NS.moon, 6); place(NS.halo, 34); NS.halo.material.uniforms.k.value = .25 + .75 * ms.illum;
+    place(NS.moon, 6); place(NS.halo, 20); NS.halo.material.uniforms.k.value = .25 + .75 * ms.illum;
     NS.moonU.sunDir.value.copy(ms.sun); NS.moonU.e1.value.copy(x); NS.moonU.e2.value.copy(y); NS.moonU.m.value.copy(md);
     const mw = md.clone().applyMatrix4(M), alt = Math.asin(mw.y) / D2R;
     // Mondlicht: starkes, bläuliches Richtungslicht (bei tiefem/untergegangenem Mond mit Mindesthöhe)
@@ -140,7 +140,8 @@
     const dir = mw.clone(); if (dir.y < .12) { dir.y = .12; dir.normalize() }
     SUN.copy(dir); sun.color.set(0xb4ccff); sun.intensity = (.55 + 1.25 * ms.illum) * k; sun.castShadow = k > .02;
     NS.hemi.color.set(0x24386a); NS.hemi.groundColor.set(0x0b1020); NS.hemi.intensity = .55 + .65 * (1 - k);
-    scene.fog.color.set(0x0a1228);
+    scene.fog.color.set(0x050a18);
+    for (const w of waterMats) { w.color.set(0x1b2432); w.specular.set(0x8fa6d6); w.shininess = 90; w.opacity = .94 }      // dunkler Fluss, nur noch Mondglanz
     const f = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Europe/Vienna' }).format(t);
     $('skyTime').textContent = `${f} Uhr · Mond ${Math.round(ms.illum * 100)} % · ${alt > 0 ? Math.round(alt) + '° hoch' : 'unter dem Horizont'}`;
   }
@@ -152,6 +153,7 @@
     else if (NS.ready) {
       sky.material.visible = true; NS.G.visible = false; const s = NS.saved; sun.color.copy(s.sunC); sun.intensity = s.sunI; SUN.copy(s.SUN); sun.castShadow = true;
       NS.hemi.intensity = s.hemiI; NS.hemi.color.copy(s.hemiS); NS.hemi.groundColor.copy(s.hemiG); scene.fog.color.copy(s.fog);
+      for (const w of waterMats) { w.color.set(0xffffff); w.specular.set(0xffd9a0); w.shininess = 70; w.opacity = .9 }
     }
   };
   window.nightOn = () => NS.on;
