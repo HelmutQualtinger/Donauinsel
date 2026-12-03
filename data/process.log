@@ -1,0 +1,15 @@
+/Users/haraldbeker/Donauinsel/data/process.py:383: DeprecationWarning: ROTATE_90 is deprecated and will be removed in Pillow 10 (2023-07-01). Use Transpose.ROTATE_90 instead.
+  img.transpose(Image.ROTATE_90).save('/private/tmp/claude-501/s/232834582930/scratchpad/scene_preview.png')
+66010 osm elements
+rotation: axis [0.65905161 0.75209772] island along -10094.53647635871 10815.096288359826 lateral -454.90041218713475 1252.1173564345681
+grid 344 x 2744
+19608 buildings 19164 ways 18281 trees
+water cells 214167 island cells 64332
+2848 buildings kept
+water level [152.09583741 157.71459603 162.00814994] land [154.60545242 162.11784403 168.51586177]
+graph 6746 nodes 21 components, largest 6591
+route nodes 763 raw length 21631.5248483822
+route 7175 points 21525.0 m
+route climb: min 152.88126477665872 max 170.49202070919677
+82 bridge chains [('', 625, 'foot'), ('Praterbrücke', 978, 'road'), ('', 598, 'foot'), ('U2', 994, 'rail'), ('Praterbrücke', 1035, 'road'), ('U2', 854, 'rail'), ('Laaer Ostbahn', 905, 'rail'), ('Laaer Ostbahn', 904, 'rail'), ('Praterbrücke', 265, 'road'), ('Reichsbrücke', 862, 'road'), ('', 389, 'foot'), ('', 424, 'foot'), ('', 780, 'foot'), ('U1', 780, 'rail'), ('U1', 780, 'rail'), ('Reichsbrücke', 862, 'road'), ('Brigittenauer Brücke', 287, 'road'), ('Brigittenauer Brücke', 336, 'road'), ('', 656, 'foot'), ('Brigittenauer Brücke', 603, 'road'), ('Brigittenauer Brücke', 629, 'road'), ('Judith-Deutsch-Steg', 351, 'foot'), ('Georg-Danzer-Steg', 424, 'foot'), ('Georg-Danzer-Steg', 385, 'foot'), ('', 341, 'foot'), ('U6', 1169, 'rail'), ('U6', 1167, 'rail'), ('', 432, 'rail'), ('', 432, 'rail'), ('Floridsdorfer Brücke', 432, 'road'), ('Floridsdorfer Brücke', 432, 'road'), ('Steg an der Nordbahnbrücke', 763, 'foot'), ('Nordbahn', 991, 'rail'), ('Nordbahn', 917, 'rail'), ('', 259, 'road'), ('', 281, 'foot'), ('Nordbrücke', 891, 'road'), ('Hochstraße Handelskai', 294, 'road'), ('Nordbrücke', 1072, 'road'), ('Steinitzsteg', 519, 'foot'), ('', 436, 'foot'), ('Klosterneuburger Hochstraße', 2380, 'road'), ('Steinitzsteg', 312, 'foot'), ('', 630, 'road')]
+scene.bin 5254 KB

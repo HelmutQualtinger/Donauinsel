@@ -1,0 +1,38 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Projekt
+
+„Circuitus Insulae Danubiae": 3D-Rennspiel (three.js, kein Build-Schritt, kein Framework) über die reale Donauinsel in Wien (21,5 km, Nord → Süd) im Rom-Look, per Bluetooth-Ergometer (FTMS / Cycling Power) steuerbar. Sprache der UI und Kommentare: Deutsch. Siehe `README.md` für Steuerung und Spielinhalte.
+
+## Starten
+
+- `./start.sh` startet `python3 -m http.server 8123` und öffnet http://localhost:8123 (Chrome/Edge; Web Bluetooth braucht localhost/https). Port 5000 meiden (macOS AirPlay).
+- Es gibt keine Tests, keinen Linter, keinen Bundler. Änderungen an `*.js`/`index.html` einfach neu laden (Cmd+Shift+R). Der Python-Server cached aggressiv: Bei Änderungen an einem Skript die Version im `<script src="x.js?v=N">` in `index.html` erhöhen.
+- Debug-URL: `?auto` startet direkt ohne Menü; `&z=0.3` bei 30 % der Strecke; `&free` freie Kamera; `&stage=…` Etappe.
+
+## Datenpipeline (einmalig, offline → `scene.json` + `scene.bin`)
+
+Das Spiel lädt zur Laufzeit nur `scene.json` (Metadaten, Raster, Manifest) und `scene.bin` (Rohdaten: Höhen, Klassen, Gebäude, Straßen, Brücken, Strecke). Fehlen sie, bleibt der Start-Knopf deaktiviert („Fehler beim Laden …").
+
+```
+cd data
+python3 fetch_osm.py   # OSM von Overpass in Kachel-BBoxen -> tiles_osm/t*.json, osm_water.json (langsam, Kacheln scheitern oft; erneut starten holt nur fehlende nach)
+python3 process.py     # -> ../scene.json, ../scene.bin (braucht numpy, scipy, Pillow; liest tiles/ = Terrarium-Höhenkacheln, island.json)
+```
+
+`process.py` arbeitet in einem gedrehten Koordinatensystem (Insel entlang +Z, Hauptachse per SVD, 8-m-Zellen, nur 480 m Band um die Insel, Klasse 255 = außerhalb). Wichtige Schritte: Landklassen aus OSM-Polygonen rastern → Gelände/Wasserspiegel aus DEM → Strecke per Dijkstra über Inselwege (Brücken ausgeschlossen, Lücken per „virtuelle Links") → Strecke ins Gelände einbrennen, immer ≥ 0,8 m über dem Wasserspiegel → Straßen/Brückenketten. Der Rand der Insel (äußere 12 m) gilt immer als Land (Raster-Schlupf).
+
+Geo-Umrechnung (in `process.py`, `vienna_models.js`, `night_sky.js` jeweils dupliziert): `LAT0,LON0=48.226,16.43`, `KX=111320·cos(LAT0)`, `KY=110574`, dann um `SC.center`/`SC.axis` ins Szenensystem rotiert. Szenen-Norden = `(axis[0],0,-axis[1])`, Osten = `(axis[1],0,axis[0])`. Y = Höhe relativ zum Wasserspiegel (`SC.waterLevel`).
+
+## Laufzeit-Architektur
+
+- `index.html` (~1000 Zeilen, ein großes Inline-Script) enthält alles Kernspiel: Renderer/Szene, prozedurale Canvas-Texturen (`TEX`), `loadData`/`buildWorld` (Terrain, Strecke, Straßen, Gebäude, Brücken, Bäume, römische Bauten, Orte), Fahrer-Physik (80 kg, CdA 0,32; Watt → Geschwindigkeit), KI-Gegner, HUD, Kamera-Modi (0/1 Verfolger, 2 frei per OrbitControls) und Ergometer-Bluetooth. Globale Zustände (`SC`, `DT`, `world`, `camMode`, `fly`, `follow`, `state`) werden von den Zusatzskripten genutzt.
+- Zusatzskripte (klassische `<script>` mit Zugriff auf die globalen const/let aus `index.html`):
+  - `vienna_models.js`: Donauturm, UNO-City, Mexikokirche als prozedurale Modelle an echten Koordinaten (außerhalb des 480-m-Bands, daher eigene Bodenscheiben). `buildVienna()` wird in `buildWorld()` aufgerufen; `viennaZones()` blendet überlagernde OSM-Gebäude in `buildBuildings()` aus; `VIENNA` füttert die Orte-Liste.
+  - `night_sky.js`: Nachtmodus (`setNight`, Taste N). Sternkatalog, NASA-Sternkarte, Galaxien, Mond mit Ephemeride; hängt als Kind an `sky`, ändert `sun`/`SUN`, Hemisphärenlicht und Nebel. Daten in `assets/`.
+  - `panels.js`: Panels verschiebbar/minimierbar (localStorage-Schlüssel `donauinsel.panel.*`).
+- Lade-Reihenfolge in `index.html`: three → OrbitControls → `vienna_models.js` → Hauptscript → `night_sky.js` → `panels.js` (die beiden letzten greifen auf DOM-Elemente zu, müssen also nach dem HTML stehen).
+- Wichtige Konventionen im Hauptscript: Höhe über `hAt(x,z)`, Streckenposition über `tf(s)` (Punkt + Tangente + Steigung, Abstand `TS=3 m`), nächste Streckenstelle über `nearTrack`/`distTrack` (Hash `TH`). Brückendecks werden in `buildBridges` so angehoben, dass sie die Strecke mit ≥ 6,5 m Abstand überqueren. Freie Kamera: `updateCamera` hält die Kamera ≥ 2,5 m über Boden/Wasser; Klick (ohne Ziehen) auf die Welt fliegt dorthin (`fly`).
+- Fernsicht: In der freien Kamera ist `camera.far=14000` und `sky.scale=8`, sonst `far=1800`; Himmelsobjekte (Sterne, Mond) liegen deshalb als Kinder von `sky`.
