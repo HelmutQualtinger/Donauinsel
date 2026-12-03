@@ -135,9 +135,11 @@
     NS.moonU.sunDir.value.copy(ms.sun); NS.moonU.e1.value.copy(x); NS.moonU.e2.value.copy(y); NS.moonU.m.value.copy(md);
     const mw = md.clone().applyMatrix4(M), alt = Math.asin(mw.y) / D2R;
     // Mondlicht: starkes, bläuliches Richtungslicht (bei tiefem/untergegangenem Mond mit Mindesthöhe)
-    const dir = mw.clone(); if (dir.y < .25) { dir.y = .25; dir.normalize() }
-    SUN.copy(dir); sun.color.set(0xb4ccff); sun.intensity = .55 + 1.25 * ms.illum;
-    NS.hemi.color.set(0x24386a); NS.hemi.groundColor.set(0x0b1020); NS.hemi.intensity = .55;
+    // Mond über dem Horizont: Richtungslicht aus echter Richtung mit Schatten. Darunter: kein Richtungslicht, keine Schatten, nur diffuses Himmelslicht.
+    const k = Math.max(0, Math.min(1, (alt + 2) / 10));           // Ein-/Ausblenden zwischen -2° und +8° Mondhöhe
+    const dir = mw.clone(); if (dir.y < .12) { dir.y = .12; dir.normalize() }
+    SUN.copy(dir); sun.color.set(0xb4ccff); sun.intensity = (.55 + 1.25 * ms.illum) * k; sun.castShadow = k > .02;
+    NS.hemi.color.set(0x24386a); NS.hemi.groundColor.set(0x0b1020); NS.hemi.intensity = .55 + .65 * (1 - k);
     scene.fog.color.set(0x0a1228);
     const f = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Europe/Vienna' }).format(t);
     $('skyTime').textContent = `${f} Uhr · Mond ${Math.round(ms.illum * 100)} % · ${alt > 0 ? Math.round(alt) + '° hoch' : 'unter dem Horizont'}`;
@@ -148,7 +150,7 @@
     NS.on = on; controls.maxPolarAngle = THREE.MathUtils.degToRad(on ? 178 : 125); $('bNight').classList.toggle('on', on); $('bNight').textContent = 'Nacht'; $('nightRow').style.display = on ? 'flex' : 'none';
     if (on) { sky.material.visible = false; NS.G.visible = true; refresh() }
     else if (NS.ready) {
-      sky.material.visible = true; NS.G.visible = false; const s = NS.saved; sun.color.copy(s.sunC); sun.intensity = s.sunI; SUN.copy(s.SUN);
+      sky.material.visible = true; NS.G.visible = false; const s = NS.saved; sun.color.copy(s.sunC); sun.intensity = s.sunI; SUN.copy(s.SUN); sun.castShadow = true;
       NS.hemi.intensity = s.hemiI; NS.hemi.color.copy(s.hemiS); NS.hemi.groundColor.copy(s.hemiG); scene.fog.color.copy(s.fog);
     }
   };

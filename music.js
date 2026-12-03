@@ -1,6 +1,7 @@
-/* Musik: synthetisierter "Donauwalzer" (An der schönen blauen Donau, J. Strauss II, 1867 – Komposition gemeinfrei).
+/* Musik: "An der schönen blauen Donau" (J. Strauss II, 1867 – Komposition gemeinfrei). Hauptweg: gemeinfreie Aufnahme der U.S. Marine Band (assets/blaue_donau.mp3, Wikimedia Commons, auf 64 kbit/s komprimiert), als Schleife.
+   Rückfall bei fehlender Datei: synthetisierter Walzer.
    Notentext nach der Klavier-Bearbeitung "The Blue Danube Waltz (main theme)" von N. Kouremenos (Mutopia Project, CC BY-SA 4.0:
-   https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=519). Klang: WebAudio-Synthese – Violine spielt die Melodie, Klavier die Begleitung (Bass + Akkord-Nachschläge), Saal-Hall.
+   https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=519). Klang: WebAudio-Synthese – Klarinette spielt die Melodie, Klavier die Begleitung (Bass + Akkord-Nachschläge), Saal-Hall.
    Spielt, solange gefahren wird (nicht im Menü, nicht in der Pause). Taste M oder Knopf „Walzer“ schaltet um. */
 (function () {
   // [Beginn in Vierteln, MIDI-Note, Dauer in Vierteln, Hand 0=rechts 1=links]
@@ -9,6 +10,19 @@
   const $ = (id) => document.getElementById(id);
   let ctx = null, master = null, wet = null, idx = 0, loopT0 = 0, timer = null, enabled = true;
   try { enabled = localStorage.getItem('donauinsel.music') !== 'off' } catch (e) { }
+  // Aufnahme (gemeinfrei): U.S. Marine Band, „An der schönen, blauen Donau“ Op. 314 (Wikimedia Commons, Public Domain), als nahtlose Schleife.
+  // Fehlt die Datei oder lässt sie sich nicht dekodieren, spielt weiter die Synthese unten.
+  const REC_URL = 'assets/blaue_donau.mp3';
+  let rec = null, recSrc = null, recState = 'new';       // new -> loading -> ready | failed
+  function loadRec() {
+    if (recState !== 'new' || !ctx) return; recState = 'loading';
+    fetch(REC_URL).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => ctx.decodeAudioData(b)).then(buf => { rec = buf; recState = 'ready' }).catch(() => { recState = 'failed' });
+  }
+  function startRec() {
+    recSrc = ctx.createBufferSource(); recSrc.buffer = rec; recSrc.loop = true;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(.85, ctx.currentTime + 1.5);
+    recSrc.connect(g); g.connect(ctx.destination); recSrc.start();
+  }
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   function impulse(c, sec, decay) {                // künstlicher Konzertsaal-Hall (abklingendes Rauschen)
@@ -43,27 +57,28 @@
     lp.connect(g); g.connect(master);
     noiseBurst(t, .05, Math.min(5000, 900 + f * 3), .8, vel * .045, master);
   }
-  function violin(m, t, dur, vel) {                // Violine: EIN Sägezahn (keine Verstimmung = kein Akkordeon-Chor), Bogenstrich, Vibrato, Korpus-Formanten
-    const f = hz(m), g = ctx.createGain(), end = t + Math.max(.2, dur) * 1.02, o = ctx.createOscillator(), o2 = ctx.createOscillator(), mix = ctx.createGain();
-    o.type = 'sawtooth'; o2.type = 'sine'; o2.frequency.value = f * 2; const g2 = ctx.createGain(); g2.gain.value = .12; o2.connect(g2); g2.connect(mix);
-    o.frequency.setValueAtTime(f * Math.pow(2, -.35 / 12), t); o.frequency.exponentialRampToValueAtTime(f, t + .06);   // kurzes Anstreichen von unten
-    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.8 + Math.random() * .4; lfo.connect(lg); lg.connect(o.detune); lg.connect(o2.detune);
-    lg.gain.setValueAtTime(4, t); lg.gain.linearRampToValueAtTime(24, t + .35);                                           // deutliches Vibrato
-    o.connect(mix);
-    let chain = mix;
-    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180; chain.connect(hp); chain = hp;
-    for (const [fr, q, gn] of [[290, 4, 6], [550, 3, 4], [2400, 1.6, 5], [3600, 2, 3]]) { const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = fr; pk.Q.value = q; pk.gain.value = gn; chain.connect(pk); chain = pk }
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .3; lp.frequency.setValueAtTime(1500, t); lp.frequency.linearRampToValueAtTime(4200 + vel * 1500, t + .2); chain.connect(lp);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * .2, t + .09); g.gain.setTargetAtTime(vel * .15, t + .12, .25); g.gain.setTargetAtTime(0, end, .09);
-    lp.connect(g); g.connect(master);
-    o.start(t); o2.start(t); lfo.start(t); o.stop(end + .6); o2.stop(end + .6); lfo.stop(end + .6);
-    noiseBurst(t, .09, Math.min(5000, f * 3), 1.4, vel * .018, master);          // Bogenkratzen
+  let clarWave = null;
+  function clarinet(m, t, dur, vel) {              // Klarinette: fast nur ungerade Obertöne (Rohrblatt/Zylinderrohr), weicher Ansatz, kaum Vibrato, Hauchgeräusch
+    if (!clarWave) {
+      const H = [1, .02, .55, .03, .32, .02, .2, .02, .12, .01, .07], re = new Float32Array(H.length + 1), im = new Float32Array(H.length + 1);
+      H.forEach((a, i) => { im[i + 1] = a }); clarWave = ctx.createPeriodicWave(re, im);
+    }
+    const f = hz(m), g = ctx.createGain(), end = t + Math.max(.18, dur) * .96, o = ctx.createOscillator();
+    o.setPeriodicWave(clarWave); o.frequency.value = f;
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 4.6; lfo.connect(lg); lg.connect(o.detune);
+    lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + .3); lg.gain.linearRampToValueAtTime(6, t + .7);           // nur ganz leichtes spätes Vibrato
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .7; lp.frequency.setValueAtTime(900 + vel * 400, t); lp.frequency.linearRampToValueAtTime(2600 + vel * 1200 + f * .6, t + .12);
+    const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 1600; body.Q.value = .8; body.gain.value = 3;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * .26, t + .05); g.gain.setTargetAtTime(vel * .21, t + .08, .15); g.gain.setTargetAtTime(0, end, .06);
+    o.connect(lp); lp.connect(body); body.connect(g); g.connect(master);
+    o.start(t); lfo.start(t); o.stop(end + .5); lfo.stop(end + .5);
+    noiseBurst(t, Math.max(.2, dur) * .9, Math.min(4000, f * 4), .7, vel * .012, master);                                 // Atemgeräusch
   }
-  // Besetzung: Violine = einstimmige Melodie (rechte Hand, Einzeltöne); Klavier = Akkord-Nachschläge (rechte Hand) + Bass/Begleitung (linke Hand)
-  const ROLE = NOTES.map((n, i) => n[3] === 1 ? 'p' : (NOTES.some((o, j) => j !== i && o[3] === 0 && o[0] === n[0]) ? 'p' : 'v'));
+  // Besetzung: Klarinette = einstimmige Melodie (rechte Hand, Einzeltöne); Klavier = Akkord-Nachschläge (rechte Hand) + Bass/Begleitung (linke Hand)
+  const ROLE = NOTES.map((n, i) => n[3] === 1 ? 'p' : (NOTES.some((o, j) => j !== i && o[3] === 0 && o[0] === n[0] && o[1] > n[1]) ? 'p' : 'v'));   // oberste Stimme der rechten Hand = Melodie (Klarinette), Rest = Klavier
   function playNote(i, t) {
     const [b, m, d] = NOTES[i], beatInBar = ((b % 3) + 3) % 3;
-    if (ROLE[i] === 'v') violin(m, t, d * BEAT, 1);
+    if (ROLE[i] === 'v') clarinet(m, t, d * BEAT, 1);
     else piano(m, t, d * BEAT, NOTES[i][3] === 1 ? (beatInBar < .5 ? .95 : .65) : .7);
   }
   function tick() {
@@ -71,12 +86,21 @@
     const want = enabled && typeof state !== 'undefined' && state !== 'menu' && !paused;
     if (want && ctx.state === 'suspended') ctx.resume(); else if (!want && ctx.state === 'running') ctx.suspend();
     if (!want) return;
+    loadRec(); if (recState === 'loading') return; if (recState === 'ready') { if (!recSrc) startRec(); return }       // Aufnahme statt Synthese
     const now = ctx.currentTime;
     while (loopT0 + NOTES[idx][0] * BEAT < now + .5) {
       playNote(idx, Math.max(loopT0 + NOTES[idx][0] * BEAT, now));
       if (++idx >= NOTES.length) { idx = 0; loopT0 += LEN * BEAT }
     }
   }
+  // Tonhöhen-Test (Entwicklung): rendert einen Ton offline und bestimmt die Grundfrequenz per Autokorrelation
+  window.musicPitch = async function (who, midi) {
+    const oc = new OfflineAudioContext(1, 44100, 44100), sv = [ctx, master, wet]; setup(oc);
+    (who === 'p' ? piano : clarinet)(midi, .05, .8, 1); const b = await oc.startRendering(); [ctx, master, wet] = sv;
+    const d = b.getChannelData(0).slice(8000, 8000 + 16384); let best = 0, bl = 0;
+    for (let l = 30; l < 1500; l++) { let s = 0; for (let i = 0; i < 8000; i++) s += d[i] * d[i + l]; if (s > best) { best = s; bl = l } }
+    return +(44100 / bl).toFixed(1);
+  };
   // Testrender (Entwicklung): rendert Sekunden offline und liefert Pegel
   window.musicTest = async function (sec = 20) {
     const oc = new OfflineAudioContext(2, 44100 * sec, 44100), saveCtx = ctx, saveM = master, saveW = wet;
@@ -86,6 +110,7 @@
     const seg = []; for (let k = 0; k < sec; k += 5) { let r = 0, n = 0; for (let i = k * 44100; i < Math.min(d.length, (k + 5) * 44100); i++) { r += d[i] * d[i]; n++ } seg.push(+Math.sqrt(r / n).toFixed(4)) }
     return { peak: +pk.toFixed(3), rms: +Math.sqrt(ss / d.length).toFixed(4), rms5s: seg };
   };
+  window.musicInfo = () => ({ recState, playing: !!recSrc, ctx: ctx && ctx.state, dur: rec && +rec.duration.toFixed(1), loop: recSrc && recSrc.loop });
   function sync() { const b = $('bMusic'); if (b) b.classList.toggle('on', enabled) }
   window.musicStart = function () {                // aus launch() (Klick = Nutzergeste, damit der Browser Ton erlaubt)
     if (!ctx) init();
