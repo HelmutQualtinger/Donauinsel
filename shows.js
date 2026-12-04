@@ -93,7 +93,7 @@
       uniforms: { uC: { value: new THREE.Color(1, 1, 1) }, uOp: { value: 0 }, uMask: { value: getMask() }, uG: { value: new THREE.Vector4(GX0, GZ0, STEP, 0) }, uN: { value: new THREE.Vector2(NX, NZ) }, uT: { value: 0 }, uWL: { value: WLaser } },
       vertexShader: 'varying vec2 vM; uniform vec4 uG; uniform vec2 uN; uniform float uT, uWL; void main(){ vec3 P=(modelMatrix*vec4(position,1.)).xyz; vec3 C=cameraPosition; if(cameraPosition.y<uWL+1.){ gl_Position=vec4(2.,2.,2.,1.); vM=vec2(-1.); return; } P.y=2.*uWL-P.y; float s=(C.y-uWL)/(C.y-P.y); vec3 Q=C+(P-C)*s; Q.y=uWL+.06;'
         + ' float w=.6+.04*length(Q-C); Q.x+=1.2*sin(Q.z*.5+uT*2.0)*w; Q.z+=1.2*cos(Q.x*.45+uT*1.6)*w; vM=(vec2(Q.x-uG.x,Q.z-uG.y)/uG.z+.5)/uN; gl_Position=projectionMatrix*viewMatrix*vec4(Q,1.); }',
-      fragmentShader: 'varying vec2 vM; uniform vec3 uC; uniform float uOp; uniform sampler2D uMask; void main(){ if(vM.x<0.||vM.y<0.||vM.x>1.||vM.y>1.) discard; float wm=smoothstep(.55,.9,texture2D(uMask,vM).r); if(wm<.02) discard; gl_FragColor=vec4(uC*uOp*wm*.45,1.); }'
+      fragmentShader: 'varying vec2 vM; uniform vec3 uC; uniform float uOp; uniform sampler2D uMask; void main(){ if(vM.x<0.||vM.y<0.||vM.x>1.||vM.y>1.) discard; float wm=smoothstep(.55,.9,texture2D(uMask,vM).r); if(wm<.02) discard; gl_FragColor=vec4(uC*uOp*wm*.13,1.); }'
     }, AMB));
   }
   function buildLasers(br) {
@@ -123,7 +123,7 @@
       col.setHSL(((i * .06 + t * .04 + (m === 3 ? .5 : 0)) % 1 + 1) % 1, 1, .55);
       for (const [mesh, k, rf] of [[b.core, 1, b.rcore], [b.halo, .25, b.rhalo]]) {
         mesh.scale.y = LEN; mesh.material.color.copy(col); if (k === 1) mesh.material.color.lerp(new THREE.Color(1, 1, 1), .5); mesh.material.opacity = (k === 1 ? .95 : .35) * boost;
-        rf.scale.copy(mesh.scale); rf.material.uniforms.uC.value.copy(mesh.material.color); rf.material.uniforms.uOp.value = mesh.material.opacity; rf.material.uniforms.uT.value = t;
+        rf.scale.copy(mesh.scale); rf.material.uniforms.uC.value.copy(mesh.material.color); rf.material.uniforms.uOp.value = mesh.material.opacity * (k === 1 ? 1 : .5); rf.material.uniforms.uT.value = t;
       }
     }
   }
