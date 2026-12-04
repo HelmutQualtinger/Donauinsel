@@ -116,6 +116,7 @@
   <div class="row"><button id="bChase" class="on">Verfolger</button><button id="bFree">Frei (Zoom 3–5000 m)</button><button id="bLab" class="on">Beschriftung</button></div>
   <div class="row"><button id="bNight">Nacht</button><button id="bRoute" class="on">Route gelb</button><button id="bMusic" class="on" title="Donauwalzer (Taste M)">♪ Walzer</button></div>
   <div class="row" id="nightRow" style="display:none;flex-direction:column;align-items:stretch;gap:3px"><div style="font-size:11px" id="skyTime"></div><input type="range" id="skyOff" min="-8" max="8" step=".25" value="0"><label style="font-size:12px"><input type="checkbox" id="cConst"> Sternbilder</label><label style="font-size:12px"><input type="checkbox" id="cFull" checked> Vollmond (statt realer Phase)</label></div>
+  <div class="row"><button id="bLog" title="Sekündliches Trainingslog als CSV herunterladen">Log als CSV (<span id="logN">0</span> s)</button></div>
   <div class="row"><select id="places"><option value="">Orte …</option></select></div>
   <div class="row"><label style="font-size:12px"><input type="checkbox" id="follow" checked> Fahrer folgen (freie Ansicht)</label></div>
   <div class="row"><label style="font-size:12px"><input type="checkbox" id="cSway" checked> Kamera schwenkt</label><label style="font-size:12px"><input type="checkbox" id="cFps" checked> FPS</label><label style="font-size:12px"><input type="checkbox" id="cAuto" checked> Auto-Qualität</label><label style="font-size:12px"><input type="checkbox" id="cShow" checked> Show (F, nur Nacht)</label></div>
@@ -154,7 +155,7 @@
     <h1>Finis · Ziel erreicht</h1>
     <h2 id="finSub"></h2>
     <table id="finTable"></table>
-    <button class="btn" id="btnAgain">Nochmal</button>
+    <button class="btn" id="btnAgain">Nochmal</button> <button class="btn" id="btnLogFin">Log als CSV</button>
   </div>
 </div>
 <div id="fps" style="position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:12px/1.2 ui-monospace,Menlo,monospace;color:#e3b95b;background:rgba(32,22,15,.55);border:1px solid rgba(227,185,91,.35);border-radius:3px;padding:2px 8px;pointer-events:none;white-space:nowrap">– FPS</div>
@@ -935,6 +936,7 @@ const NAMES=['Du','Marcus','Livia','Julius','Octavia','Brutus'];
 const COLS=[0xe3b95b,0x2f5d9f,0x2e8b57,0xf2efe6,0x7b3f98,0xe07b22];
 const ents=[];let state='menu',tRace=0,cdT=0,camMode=0,paused=false,showLabels=true;
 let me=null,stats={sumP:0,n:0,max:0};
+let LOG=[],logT=0;   // Trainingslog: ein Datensatz je Sekunde Rennzeit
 const mini=$('mini');
 
 function initEntities(){
@@ -974,7 +976,7 @@ function stageRange(v){
 }
 function resetRace(){
   initEntities();buildMini();drawProfile();
-  state='countdown';cdT=3.99;tRace=0;stats={sumP:0,n:0,max:0};
+  state='countdown';cdT=3.99;tRace=0;stats={sumP:0,n:0,max:0};LOG=[];logT=0;
   $('finish').classList.add('hidden');
   ['hudL','hudR','top','ergo','views'].forEach(i=>$(i).classList.remove('hidden'));
   setCam(0);updateCamera(1,true);
@@ -1015,7 +1017,8 @@ function update(dt){
     me.v=stepSpeed(me.v,P_,dt,surf+(wall?.01:0),clamp(gr,-.15,.25));
     if(state==='done')me.v*=Math.pow(.6,dt);
     me.s+=me.v*dt;
-    if(state==='race'){stats.sumP+=pw.p*dt;stats.n+=dt;stats.max=Math.max(stats.max,pw.p)}
+    if(state==='race'){stats.sumP+=pw.p*dt;stats.n+=dt;stats.max=Math.max(stats.max,pw.p);
+      logT+=dt;if(logT>=1){logT-=1;logSample(pw)}}
     if(!me.fin&&me.s>=RS1){me.fin=true;me.t=tRace;state='done';$('msg').textContent='FINIS!';setTimeout(showFinish,3200)}
     me.s=Math.min(me.s,Math.min(RS1+60,TLEN-2));
     const now=performance.now();
@@ -1032,6 +1035,23 @@ function update(dt){
   }
   for(const e of ents){place(e);animRider(e.r,e.v,e===me?pw.c*(me.v>.3?1:0):(e.v>.3?60+e.v*3:0),dt)}
 }
+/* ---------- Trainingslog (CSV) ---------- */
+function sceneToGeo(X,Z){   // Umkehrung von geo() in vienna_models.js / process.py
+  const [LA0,LO0]=SC.origin,C=SC.center,D=SC.axis,KX=111320*Math.cos(48.226*Math.PI/180),KY=110574;
+  const x=X*D[1]+Z*D[0],z=-X*D[0]+Z*D[1];return [LA0-(z+C[1])/KY,LO0+(x+C[0])/KX]}
+function logSample(pw){
+  const p=me.r.g.position,ll=sceneToGeo(p.x,p.z),f=tf(me.s);
+  LOG.push({t:LOG.length+1,hr:ergo.connected&&ergo.hr?ergo.hr:'',v:me.v*3.6,w:pw.p,alt:f.y+YB,lat:ll[0],lon:ll[1],x:p.x,z:p.z,
+    dist:Math.max(0,Math.min(me.s,RS1)-RS0),kj:stats.sumP/1000,kcal:KCAL(),cad:me.v>.3?pw.c:0,grade:(me.grade||0)*100})}
+function logCsv(){
+  const n=(v,d)=>typeof v==='number'?v.toFixed(d):v;
+  const rows=['zeit_s,puls_bpm,geschwindigkeit_kmh,leistung_w,hoehe_m_ue_a,breite_lat,laenge_lon,szene_x_m,szene_z_m,strecke_m,arbeit_kj,energie_kcal,trittfrequenz_upm,steigung_prozent'];
+  for(const r of LOG)rows.push([r.t,r.hr,n(r.v,2),n(r.w,0),n(r.alt,1),n(r.lat,6),n(r.lon,6),n(r.x,1),n(r.z,1),n(r.dist,1),n(r.kj,2),n(r.kcal,2),n(r.cad,0),n(r.grade,2)].join(','));
+  return rows.join('\n')+'\n'}
+function downloadLog(){
+  if(!LOG.length){$('msg').textContent='Noch keine Daten – Log füllt sich ab dem Start im Sekundentakt';setTimeout(()=>{if(state!=='countdown')$('msg').textContent=''},2500);return}
+  const d=new Date(),p2=v=>String(v).padStart(2,'0'),name=`donauinsel_log_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.csv`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+logCsv()],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function rankOf(){return[...ents].sort((a,b)=>(a.fin&&b.fin)?a.t-b.t:a.fin?-1:b.fin?1:b.s-a.s)}
 function showFinish(){
   const arr=rankOf();const fm=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(1).padStart(4,'0');return `${m}:${s}`};
@@ -1109,6 +1129,7 @@ function updateHud(dt,pw){
   const gr=(me.grade||0)*100;
   $('vSpeed').textContent=Math.round(me.v*3.6);$('vPower').textContent=Math.round(state==='race'?pw.p:0);$('vCad').textContent=Math.round(me.v>.3?pw.c:0);
   $('vKcal').textContent=Math.round(KCAL());
+  $('logN').textContent=LOG.length;
   $('vGrade').textContent=(gr>=0?'':'−')+Math.abs(gr).toFixed(1).replace('.',',')+'%';
   if(ergo.connected&&ergo.hr){$('hrBox').classList.remove('hidden');$('vHr').textContent=ergo.hr}
   const r=rankOf().indexOf(me)+1;$('vRank').textContent=`${r}/${ents.length}`;
@@ -1147,7 +1168,7 @@ $('simSlider').addEventListener('input',e=>{simPower=+e.target.value});
 $('gradeSlider').addEventListener('input',e=>{extraGrade=+e.target.value});
 $('realGrade').addEventListener('change',e=>{useReal=e.target.checked});
 $('btnConnect').addEventListener('click',connectErgo);
-$('btnAgain').addEventListener('click',resetRace);
+$('btnAgain').addEventListener('click',resetRace);$('btnLogFin').addEventListener('click',downloadLog);$('bLog').addEventListener('click',downloadLog);
 $('bChase').addEventListener('click',()=>setCam(0));
 $('bFree').addEventListener('click',()=>setCam(2));
 $('bRoute').addEventListener('click',e=>{routeOn=!routeOn;e.target.classList.toggle('on',routeOn);routeMeshes.forEach(m=>m.visible=routeOn)});
