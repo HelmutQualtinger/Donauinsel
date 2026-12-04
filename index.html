@@ -303,11 +303,14 @@ function hAt(x,z){
   return (Hf[k]*(1-a)+Hf[k+1]*a)*(1-b)+(Hf[k+NX]*(1-a)+Hf[k+NX+1]*a)*b;
 }
 function clsAt(x,z){const i=Math.round((x-GX0)/STEP),j=Math.round((z-GZ0)/STEP);if(i<0||j<0||i>=NX||j>=NZ)return 255;return CLS[j*NX+i]}
+let LIFT=null;   // Anhebung der Fahrbahnbänder über der Streckenhöhe (Quergefälle), je Streckenpunkt
+function calcLift(){LIFT=new Float32Array(TN);for(let i=0;i<TN;i++){const rx=-TZa[i],rz=TXa[i],l=Math.hypot(rx,rz)||1;let m=0;for(let o=-4.6;o<=4.7;o+=2.3){const d=hAt(PX[i]+o*rx/l,PZ[i]+o*rz/l)-PY[i];if(d>m)m=d}LIFT[i]=Math.min(.5,m)}}
 function tf(s){
   let f=clamp(s/TS,0,TN-1.001);const i=Math.floor(f),a=f-i;
   const x=PX[i]*(1-a)+PX[i+1]*a,z=PZ[i]*(1-a)+PZ[i+1]*a,y=PY[i]*(1-a)+PY[i+1]*a;
   let tx=TXa[i]*(1-a)+TXa[i+1]*a,tz=TZa[i]*(1-a)+TZa[i+1]*a;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
-  return {x,z,y,tx,tz,rx:-tz,rz:tx,grade:GR[i]*(1-a)+GR[i+1]*a};
+  const yr=y+(LIFT?LIFT[i]*(1-a)+LIFT[i+1]*a:0);
+  return {x,z,y,yr,tx,tz,rx:-tz,rz:tx,grade:GR[i]*(1-a)+GR[i+1]*a};
 }
 const TH=new Map();
 function buildTrackHash(){TH.clear();for(let i=0;i<TN;i++){const k=Math.floor(PX[i]/20)+','+Math.floor(PZ[i]/20);let a=TH.get(k);if(!a)TH.set(k,a=[]);a.push(i)}}
@@ -381,20 +384,22 @@ function buildTerrain(){
 function ribbonTrack(offA,offB,dy,m,vlen){
   const pos=[],uv=[],ind=[];let n=0;
   for(let s=0;s<=TLEN;s+=TS){const f=tf(s);
-    for(const o of[offA,offB]){pos.push(f.x+o*f.rx,f.y+dy,f.z+o*f.rz)}
+    const yb=f.yr;   // gleiche Höhe für alle Bänder: Gelände (Quergefälle) ragt nicht durch, Asphalt bleibt über Sand
+    for(const o of[offA,offB]){pos.push(f.x+o*f.rx,yb+dy,f.z+o*f.rz)}
     uv.push(0,s/vlen,1,s/vlen);if(n>0){const a=(n-1)*2;ind.push(a,a+1,a+2,a+1,a+3,a+2)}n++}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();
   const me=new THREE.Mesh(g,m);me.receiveShadow=true;return add(me);
 }
-const POLY=m=>{m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;return m};
+const POLY=(m,f=-2)=>{m.polygonOffset=true;m.polygonOffsetFactor=f;m.polygonOffsetUnits=f;return m};
 let routeOn=true;const routeMeshes=[];
 function buildTrack(){
-  ribbonTrack(-4.4,4.4,.10,POLY(mat(tx(TEX.sand,1,1))),8);
-  ribbonTrack(-3.1,3.1,.14,POLY(mat(tx(TEX.asphalt,1,1),{roughness:.85})),16);
+  calcLift();
+  ribbonTrack(-4.4,4.4,.10,POLY(mat(tx(TEX.sand,1,1)),-3),8);
+  ribbonTrack(-3.1,3.1,.14,POLY(mat(tx(TEX.asphalt,1,1),{roughness:.85}),-4),16);
   /* Fahrroute gelb: breiter, leuchtender Streifen + durchgehende Mittellinie */
   routeMeshes.length=0;
-  const glow=POLY(new THREE.MeshBasicMaterial({color:0xffd21a,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));glow.polygonOffsetFactor=-3;
-  const line=POLY(new THREE.MeshBasicMaterial({color:0xffd21a,side:THREE.DoubleSide}));line.polygonOffsetFactor=-5;
+  const glow=POLY(new THREE.MeshBasicMaterial({color:0xffd21a,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));glow.polygonOffsetFactor=glow.polygonOffsetUnits=-5;
+  const line=POLY(new THREE.MeshBasicMaterial({color:0xffd21a,side:THREE.DoubleSide}));line.polygonOffsetFactor=line.polygonOffsetUnits=-6;
   routeMeshes.push(ribbonTrack(-3.6,3.6,.145,glow,16),ribbonTrack(-.4,.4,.155,line,16));
   routeMeshes.forEach(m=>{m.visible=routeOn;m.castShadow=false;m.receiveShadow=false});
 }
@@ -422,7 +427,7 @@ function buildRoads(){
   for(const G of groups.values()){
     if(!G.ind.length)continue;
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.pos,3));g.setIndex(G.ind);g.computeVertexNormals();
-    const m=POLY(new THREE.MeshStandardMaterial({color:cols[G.c],roughness:.95,side:THREE.DoubleSide}));
+    const m=POLY(new THREE.MeshStandardMaterial({color:cols[G.c],roughness:.95,side:THREE.DoubleSide}),-1);   // Straßen unter dem Radweg
     const me=new THREE.Mesh(g,m);me.receiveShadow=true;add(me);
   }
 }
@@ -985,11 +990,11 @@ function stepSpeed(v,Pw,dt,crr,gr){
 }
 function entPose(e){
   const f=tf(e.s),a=Math.abs(e.lat);
-  const x=f.x+e.lat*f.rx,z=f.z+e.lat*f.rz;const yy=f.y+(hAt(x,z)-f.y)*smooth((a-3.5)/5);
+  const x=f.x+e.lat*f.rx,z=f.z+e.lat*f.rz;const yy=f.yr+(hAt(x,z)-f.yr)*smooth((a-3.5)/5);
   return {f,x,z,y:yy};
 }
 function place(e){
-  const p=entPose(e);e.r.g.position.set(p.x,p.y+.17,p.z);e.r.g.rotation.y=Math.atan2(p.f.tx,p.f.tz);
+  const p=entPose(e);e.r.g.position.set(p.x,p.y+.2,p.z);e.r.g.rotation.y=Math.atan2(p.f.tx,p.f.tz);
   e.r.g.rotation.x=-Math.atan(p.f.grade);e.r.g.rotation.z=-(e.latv||0)*.03;e.grade=p.f.grade;
   {const dx=p.x-camera.position.x,dz=p.z-camera.position.z,on=dx*dx+dz*dz<900;if(on!==e.r.detailOn){e.r.detailOn=on;for(const m of e.r.detail)m.visible=on}}   // Speichen nur im Nahbereich (<30 m)
 }
