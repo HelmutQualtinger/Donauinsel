@@ -164,4 +164,8 @@
   $('cConst').addEventListener('change', (e) => { if (NS.lines3) NS.lines3.visible = e.target.checked });
   addEventListener('keydown', (e) => { if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey) setNight(!NS.on) });
   setInterval(() => { if (NS.on) refresh() }, 30000);
+  // URL-Parameter ?night: direkt im Nachtmodus starten (wartet, bis die Welt aufgebaut ist)
+  if (new URLSearchParams(location.search).has('night')) {
+    const t = setInterval(() => { if (waterMats.length) { clearInterval(t); setNight(true) } }, 250);
+  }
 })();
