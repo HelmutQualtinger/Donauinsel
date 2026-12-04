@@ -1041,12 +1041,13 @@ function sceneToGeo(X,Z){   // Umkehrung von geo() in vienna_models.js / process
   const x=X*D[1]+Z*D[0],z=-X*D[0]+Z*D[1];return [LA0-(z+C[1])/KY,LO0+(x+C[0])/KX]}
 function logSample(pw){
   const p=me.r.g.position,ll=sceneToGeo(p.x,p.z),f=tf(me.s);
-  LOG.push({t:LOG.length+1,hr:ergo.connected&&ergo.hr?ergo.hr:'',v:me.v*3.6,w:pw.p,alt:f.y+YB,lat:ll[0],lon:ll[1],x:p.x,z:p.z,
+  LOG.push({ts:new Date(),t:LOG.length+1,hr:ergo.connected&&ergo.hr?ergo.hr:'',v:me.v*3.6,w:pw.p,alt:f.y+YB,lat:ll[0],lon:ll[1],x:p.x,z:p.z,
     dist:Math.max(0,Math.min(me.s,RS1)-RS0),kj:stats.sumP/1000,kcal:KCAL(),cad:me.v>.3?pw.c:0,grade:(me.grade||0)*100})}
 function logCsv(){
   const n=(v,d)=>typeof v==='number'?v.toFixed(d):v;
-  const rows=['zeit_s,puls_bpm,geschwindigkeit_kmh,leistung_w,hoehe_m_ue_a,breite_lat,laenge_lon,szene_x_m,szene_z_m,strecke_m,arbeit_kj,energie_kcal,trittfrequenz_upm,steigung_prozent'];
-  for(const r of LOG)rows.push([r.t,r.hr,n(r.v,2),n(r.w,0),n(r.alt,1),n(r.lat,6),n(r.lon,6),n(r.x,1),n(r.z,1),n(r.dist,1),n(r.kj,2),n(r.kcal,2),n(r.cad,0),n(r.grade,2)].join(','));
+  const iso=d=>{const p=(v,l=2)=>String(v).padStart(l,'0'),o=-d.getTimezoneOffset(),a=Math.abs(o);return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};   // lokale Uhrzeit
+  const rows=['uhrzeit,zeit_s,puls_bpm,geschwindigkeit_kmh,leistung_w,hoehe_m_ue_a,breite_lat,laenge_lon,szene_x_m,szene_z_m,strecke_m,arbeit_kj,energie_kcal,trittfrequenz_upm,steigung_prozent'];
+  for(const r of LOG)rows.push([iso(r.ts),r.t,r.hr,n(r.v,2),n(r.w,0),n(r.alt,1),n(r.lat,6),n(r.lon,6),n(r.x,1),n(r.z,1),n(r.dist,1),n(r.kj,2),n(r.kcal,2),n(r.cad,0),n(r.grade,2)].join(','));
   return rows.join('\n')+'\n'}
 function downloadLog(){
   if(!LOG.length){$('msg').textContent='Noch keine Daten – Log füllt sich ab dem Start im Sekundentakt';setTimeout(()=>{if(state!=='countdown')$('msg').textContent=''},2500);return}
