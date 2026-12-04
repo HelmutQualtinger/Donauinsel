@@ -431,7 +431,7 @@ function buildBuildings(){
   const xy=DT.bXY,off=DT.bOff,H=DT.bH,rn=DT.bRnd,NB=H.length;
   const pal=[0xe8c48a,0xd9a066,0xcf8a5a,0xe6d2a6,0xc9724a,0xf0dfb8,0xd8b27a,0xe2b98c];
   const roofC=[0xb5583a,0xa44c31,0xc2623f];
-  const wm=new THREE.MeshStandardMaterial({map:tx(TEX.win,1,1),vertexColors:true,roughness:.95});
+  const wm=new THREE.MeshStandardMaterial({map:tx(TEX.win,1,1),vertexColors:true,roughness:.95,side:THREE.DoubleSide});   // DoubleSide: OSM-Umrisse haben uneinheitliche Umlaufrichtung, sonst fehlen Wände
   const rm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,side:THREE.DoubleSide});
   const groups=new Map();const vz=viennaZones();
   for(let b=0;b<NB;b++){
@@ -453,7 +453,8 @@ function buildBuildings(){
       for(let k=0;k<4;k++)G.wc.push(wc.r,wc.g,wc.b);G.wi.push(s,s+1,s+2,s,s+2,s+3);perim+=L;
     }
     const contour=[];for(let i=a;i<e;i++)contour.push(new THREE.Vector2(xy[2*i],xy[2*i+1]));
-    let tri=null;try{tri=THREE.ShapeUtils.triangulateShape(contour,[])}catch(err){}
+    let tri=null;try{tri=THREE.ShapeUtils.triangulateShape(contour.slice(),[])}catch(err){}
+    if(!tri||!tri.length){tri=[];for(let k=1;k<contour.length-1;k++)tri.push([0,k,k+1])}   // Notlösung: Dreiecksfächer, damit kein Dach fehlt
     if(tri){const s=G.rp.length/3;const rc=new THREE.Color(tall?0x9b968a:roofC[Math.floor(r*3)%3]);
       for(const c of contour){G.rp.push(c.x,top+.02,c.y);G.rc.push(rc.r,rc.g,rc.b)}
       for(const t of tri)G.ri.push(s+t[0],s+t[1],s+t[2])}
@@ -467,7 +468,7 @@ function buildBuildings(){
   }
 }
 /* ---------- Brücken: römische Bogenbrücken auf den echten Brückentrassen ---------- */
-const bridgeInfo=[];
+const bridgeInfo=[],bridgeDecks=[],bayRecs=[];
 function buildBridges(){
   const xy=DT.brXY,off=DT.brOff,W=DT.brW,GRP=DT.brGrp,NBR=W.length;
   const sh=new THREE.Shape();sh.moveTo(-18,0);sh.lineTo(18,0);sh.lineTo(18,20);sh.lineTo(-18,20);sh.closePath();
@@ -489,6 +490,7 @@ function buildBridges(){
     // Fahrbahn muss über der Strecke liegen (Fahrer darf nicht durch den Brückenkörper fahren): Mindesthöhe + sanfte Rampe (6 %)
     {const req=px.map((x,i)=>{const r=nearTrack(x,pz[i]);return r.d<hw+5?r.y+6.5:-1e9});
       for(let i=0;i<n;i++){let m=-1e9;for(let j=0;j<n;j++){if(req[j]>-1e8){const v=req[j]-.06*Math.abs(cum[i]-cum[j]);if(v>m)m=v}}if(m>deck[i])deck[i]=m}}
+    bridgeDecks.push({px,pz,deck,hw,n});
     const tx_=[],tz_=[];
     for(let i=0;i<n;i++){const i0=Math.max(0,i-1),i1=Math.min(n-1,i+1);let dx=px[i1]-px[i0],dz=pz[i1]-pz[i0];const l=Math.hypot(dx,dz)||1;tx_.push(dx/l);tz_.push(dz/l)}
     const T=topG[grp],S=stG;
@@ -507,7 +509,14 @@ function buildBridges(){
     for(let ph=0;ph<36;ph+=3){let c=0;for(let d=ph+18;d<L;d+=36){const p=pt(Math.min(d,L));if(distTrack(p[0],p[1])<hw+3)c++}if(c<bestC){bestC=c;bestPh=ph}}
     for(let d=bestPh+18;d<L;d+=36){
       const p=pt(d);const g0=hAt(p[0],p[1]);const bottom=Math.min(g0-1.5,-2.5);const Hh=p[2]-2.0-bottom;if(Hh<3)continue;
-      const ang=Math.atan2(-p[4],p[3]);
+      const ang=Math.atan2(-p[4],p[3]),zs=Math.max(5,w*.8),kk=Hh/20;
+      // Durchfahrt: Pfeiler (|u|>12,5 m) dürfen nie auf der gelben Strecke stehen; im Bogen mind. 3,5 m lichte Höhe über der Strecke. Sonst Joch weglassen.
+      let blocked=false;
+      for(let u=-18;u<=18&&!blocked;u+=1.5)for(let v=-zs/2-.8;v<=zs/2+.8;v+=1.5){
+        const wx=p[0]+p[3]*u-p[4]*v,wz=p[1]+p[4]*u+p[3]*v,r=nearTrack(wx,wz);
+        if(r.d<2.4){const open=Math.abs(u)<=12.5?kk*(6+Math.sqrt(Math.max(0,196-u*u)))-(r.y-bottom):-1;if(open<3.5){blocked=true;break}}}
+      if(blocked){window.baysSkipped=(window.baysSkipped||0)+1;continue}
+      bayRecs.push({x:p[0],z:p[1],tx:p[3],tz:p[4],zs,kk,bottom});
       _o.position.set(p[0],bottom,p[1]);_o.rotation.set(0,ang,0);_o.scale.set(1,Hh/20,Math.max(5,w*.8));_o.updateMatrix();bays.push(_o.matrix.clone());
     }
     const mid=pt(L/2);bridgeInfo.push({x:mid[0],z:mid[1],y:mid[2],L,w,grp,name:SC.bridgeNames[k]||''});
@@ -518,6 +527,16 @@ function buildBridges(){
     const m=new THREE.Mesh(geo,mat(TEX.stone));m.castShadow=m.receiveShadow=true;add(m)}
   if(bays.length){const im=new THREE.InstancedMesh(sg,bm,bays.length);bays.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.frustumCulled=false;add(im)}
 }
+/* Entwicklung: prüft die Strecke auf Brücken-Durchfahrten (lichte Höhe unter Fahrbahn, Pfeiler auf der Strecke) */
+window.routeCheck=function(step=1.5){
+  let minClear=1e9,minAt=-1,low=[],piers=[];
+  for(let s=0;s<TLEN;s+=step){const f=tf(s);
+    for(const B of bridgeDecks){
+      for(let i=0;i<B.n;i+=1){const d=Math.hypot(B.px[i]-f.x,B.pz[i]-f.z);if(d<B.hw+1.2){const c=B.deck[i]-2-f.y;if(c<minClear){minClear=c;minAt=s}if(c<3.5)low.push([Math.round(s),+c.toFixed(1)]);break}}}
+    for(const b of bayRecs){const dx=f.x-b.x,dz=f.z-b.z;if(dx*dx+dz*dz>600)continue;const u=dx*b.tx+dz*b.tz,v=-dx*b.tz+dz*b.tx;
+      if(Math.abs(u)<=18&&Math.abs(v)<=b.zs/2+.3){const open=Math.abs(u)<=12.5?b.kk*(6+Math.sqrt(Math.max(0,196-u*u)))-(f.y-b.bottom):-1;if(open<3.2)piers.push([Math.round(s),+u.toFixed(1),+open.toFixed(1)])}}}
+  return {minClear:+minClear.toFixed(2),minAt:Math.round(minAt),lowN:low.length,low:low.slice(0,12),piersN:piers.length,piers:piers.slice(0,12)};
+};
 /* ---------- Bäume (Pinien & Steineichen) ---------- */
 function buildTrees(){
   const trunkG=new THREE.CylinderGeometry(.4,.7,9,5);trunkG.translate(0,4.5,0);
@@ -677,7 +696,7 @@ function buildLandmarks(){
 let RS0=0,RS1=0,PLACES=[];
 function buildWorld(){
   if(world){scene.remove(world)}
-  world=new THREE.Group();scene.add(world);chunksVis.length=0;waterTex.length=0;waterMats.length=0;bridgeInfo.length=0;sites.length=0;
+  world=new THREE.Group();scene.add(world);chunksVis.length=0;waterTex.length=0;waterMats.length=0;bridgeInfo.length=0;bridgeDecks.length=0;bayRecs.length=0;sites.length=0;
   rng=mulberry32(2024);makeTextures();
   buildTrackHash();
   buildTerrain();buildTrack();buildRoads();buildBuildings();buildBridges();buildTrees();buildArches();buildBanners();buildRuins();buildLandmarks();buildVienna();
