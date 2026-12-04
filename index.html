@@ -86,6 +86,7 @@
   <div><div class="lbl">Watt</div><div class="mid" id="vPower">0</div></div>
   <div><div class="lbl">U/min</div><div class="mid" id="vCad">0</div></div>
   <div><div class="lbl">Steigung</div><div class="mid" id="vGrade">0,0%</div></div>
+  <div><div class="lbl">kcal</div><div class="mid" id="vKcal">0</div></div>
   <div id="hrBox" class="hidden"><div class="lbl">Puls</div><div class="mid" id="vHr">0</div></div>
 </div>
 <div id="top" class="hidden">
@@ -347,7 +348,6 @@ function buildTerrain(){
   const tm=new THREE.MeshStandardMaterial({vertexColors:true,map:tx(TEX.grain,1,1),roughness:1,metalness:0});
   const wm=new THREE.MeshPhongMaterial({map:tx(TEX.water,1,1),color:0xffffff,specular:0xffd9a0,shininess:70,transparent:true,opacity:.9});
   waterTex.push(wm.map);waterMats.push(wm);
-  const wallM=mat(arcadeTex(2));
   for(let r0=0;r0<NZ-1;r0+=CHROWS){
     const r1=Math.min(NZ-1,r0+CHROWS);
     const idx=new Map(),pos=[],col=[],uv=[],ind=[];
@@ -375,8 +375,8 @@ function buildTerrain(){
     const m=new THREE.Mesh(g,tm);m.receiveShadow=true;add(m);
     if(wind.length){const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wpos,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(wuv,2));wg.setIndex(wind);wg.computeVertexNormals();
       const wmesh=new THREE.Mesh(wg,wm);wmesh.renderOrder=2;add(wmesh)}
-    if(wallI.length){const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(wallP,3));g2.setAttribute('uv',new THREE.Float32BufferAttribute(wallU,2));g2.setIndex(wallI);g2.computeVertexNormals();
-      const wl=new THREE.Mesh(g2,wallM);wl.receiveShadow=true;add(wl)}
+    // Randmauer entfernt (wallP/wallI werden nicht mehr als Mesh erzeugt)
+
   }
 }
 
@@ -1036,7 +1036,7 @@ function rankOf(){return[...ents].sort((a,b)=>(a.fin&&b.fin)?a.t-b.t:a.fin?-1:b.
 function showFinish(){
   const arr=rankOf();const fm=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(1).padStart(4,'0');return `${m}:${s}`};
   const pos=arr.indexOf(me)+1;
-  $('finSub').textContent=`Platz ${pos} von ${ents.length} · ${((RS1-RS0)/1000).toFixed(1)} km · Ø ${((RS1-RS0)/me.t*3.6).toFixed(1)} km/h · Ø ${Math.round(stats.sumP/Math.max(1,stats.n))} W · max ${Math.round(stats.max)} W`;
+  $('finSub').textContent=`Platz ${pos} von ${ents.length} · ${((RS1-RS0)/1000).toFixed(1)} km · Ø ${((RS1-RS0)/me.t*3.6).toFixed(1)} km/h · Ø ${Math.round(stats.sumP/Math.max(1,stats.n))} W · max ${Math.round(stats.max)} W · ${Math.round(KCAL())} kcal`;
   let h='<tr><th>#</th><th>Fahrer</th><th>Zeit</th></tr>';
   arr.forEach((e,i)=>{h+=`<tr${e===me?' style="color:#e3b95b;font-weight:700"':''}><td>${i+1}</td><td>${e.name}</td><td>${e.fin?fm(e.t):'—'}</td></tr>`});
   $('finTable').innerHTML=h;$('finish').classList.remove('hidden');$('msg').textContent='';
@@ -1102,10 +1102,13 @@ function updateCamera(dt,snap){
   sun.position.set(p.x+SUN.x*200,p.y+SUN.y*200,p.z+SUN.z*200);sun.target.position.copy(p);
 }
 let hudT=0;
+/* kumulierter Energieumsatz: mechanische Arbeit / (4,184 · Wirkungsgrad 24 %) ≈ 1 kcal je kJ */
+const KCAL=()=>stats.sumP/(4184*.24);
 function updateHud(dt,pw){
   hudT-=dt;if(hudT>0)return;hudT=.08;
   const gr=(me.grade||0)*100;
   $('vSpeed').textContent=Math.round(me.v*3.6);$('vPower').textContent=Math.round(state==='race'?pw.p:0);$('vCad').textContent=Math.round(me.v>.3?pw.c:0);
+  $('vKcal').textContent=Math.round(KCAL());
   $('vGrade').textContent=(gr>=0?'':'−')+Math.abs(gr).toFixed(1).replace('.',',')+'%';
   if(ergo.connected&&ergo.hr){$('hrBox').classList.remove('hidden');$('vHr').textContent=ergo.hr}
   const r=rankOf().indexOf(me)+1;$('vRank').textContent=`${r}/${ents.length}`;
