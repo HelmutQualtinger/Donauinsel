@@ -30,13 +30,17 @@
   .big{font-size:44px;line-height:1;font-weight:700;letter-spacing:.02em}
   .mid{font-size:24px;font-weight:700}
   #hudL{left:14px;top:14px;display:flex;gap:22px;align-items:flex-end}
-  #hudR{right:14px;top:14px;text-align:right;min-width:190px}
-  #vOrder{margin-top:8px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;width:100%}
-  #vOrder th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:400;padding:1px 0 1px 8px;text-align:right}
-  #vOrder td{padding:2px 0 2px 8px;text-align:right;white-space:nowrap}
+  #hudR{right:14px;top:14px;text-align:right;padding:18px 10px 6px}
+  #hudR .hrow{display:flex;gap:14px;justify-content:flex-end;align-items:flex-end}
+  #hudR .lbl{font-size:9px;letter-spacing:.14em}
+  #hudR .hv{font-size:19px;font-weight:700;line-height:1.1}
+  #hudR .hv2{font-size:12px;line-height:1.5;white-space:nowrap}
+  #vOrder{margin-top:4px;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;width:100%}
+  #vOrder th{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:400;padding:0 0 0 6px;text-align:right}
+  #vOrder td{padding:0 0 0 6px;line-height:1.35;text-align:right;white-space:nowrap}
   #vOrder th:first-child,#vOrder td:first-child{text-align:left;padding-left:0}
   #vOrder tr.me td{font-weight:700;background:rgba(227,185,91,.18)}
-  #vOrder i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;border:1px solid rgba(255,255,255,.5)}
+  #vOrder i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;border:1px solid rgba(255,255,255,.5)}
   #top{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(46vw,640px)}
   #mini{position:relative;height:46px;padding:0}
   #mini .bar{position:absolute;left:14px;right:14px;top:22px;height:4px;background:rgba(239,226,194,.35);border-radius:2px}
@@ -100,10 +104,11 @@
   <canvas id="prof" class="panel" width="640" height="46"></canvas>
 </div>
 <div id="hudR" class="panel hidden">
-  <div class="lbl">Platz</div><div class="mid" id="vRank">1/6</div>
-  <div class="lbl" style="margin-top:6px">Zeit</div><div class="mid" id="vTime">0:00</div>
-  <div class="lbl" style="margin-top:6px">Strecke · Höhe</div><div id="vDist" style="font-size:15px">0,00 km</div>
-  <div id="vAlt" style="font-size:13px;opacity:.85">157 m ü. A.</div>
+  <div class="hrow">
+    <div><div class="lbl">Platz</div><div class="hv" id="vRank">1/6</div></div>
+    <div><div class="lbl">Zeit</div><div class="hv" id="vTime">0:00</div></div>
+    <div><div class="lbl">Strecke · Höhe</div><div class="hv2"><span id="vDist">0,00 km</span> · <span id="vAlt">157 m</span></div></div>
+  </div>
   <table id="vOrder"><thead><tr><th></th><th>Watt</th><th>FTP</th><th>Zeit</th><th>Abstand</th></tr></thead><tbody></tbody></table>
 </div>
 
@@ -599,10 +604,16 @@ function arch(s,text,big){
   const gold=mat(null,{color:0xe3b95b,metalness:.55,roughness:.4});
   part(4,1.4,2.4,0,atticY+4*sc,0,gold);
   for(let k=-1.5;k<=1.5;k++){const h=new THREE.Mesh(new THREE.CylinderGeometry(.2,.35,2.2,6),gold);h.position.set(k*1.1,atticY+4.2*sc,2.2);h.rotation.x=.5;g.add(h)}
-  const bm=new THREE.MeshStandardMaterial({map:TEX.banner,side:THREE.DoubleSide});
-  for(const sg of[-1,1]){const b=new THREE.Mesh(new THREE.PlaneGeometry(2.6,6),bm);b.position.set(sg*(half-1.4),15*sc-3.2,0);g.add(b)}
+  const bm=new THREE.MeshStandardMaterial({map:TEX.banner});
+  for(const sg of[-1,1]){const b=new THREE.Mesh(twoSidedPlane(2.6,6,0,0,0),bm);b.position.set(sg*(half-1.4),15*sc-3.2,0);g.add(b)}
   add(g);
 }
+/* Banner mit lesbarer Schrift von beiden Seiten: zwei Flächen Rücken an Rücken (eine DoubleSide-Fläche zeigt die Rückseite spiegelverkehrt) */
+function twoSidedPlane(w,hh,ox,oy,oz){
+  const a=new THREE.PlaneGeometry(w,hh),b=new THREE.PlaneGeometry(w,hh).rotateY(Math.PI);a.translate(ox,oy,oz+.012);b.translate(ox,oy,oz-.012);
+  const g=new THREE.BufferGeometry(),n=a.attributes.position.count;
+  for(const k of['position','normal','uv']){const A=a.attributes[k].array,B=b.attributes[k].array,o=new Float32Array(A.length+B.length);o.set(A);o.set(B,A.length);g.setAttribute(k,new THREE.BufferAttribute(o,a.attributes[k].itemSize))}
+  const ia=a.index.array,ib=b.index.array,idx=[];for(const v of ia)idx.push(v);for(const v of ib)idx.push(v+n);g.setIndex(idx);return g}
 function buildArches(){
   const labels=['PARTENZA · SPQR','VIA APPIA · SPQR','VIA FLAMINIA · SPQR','FINIS · VICTORIA'];
   archS=[RS0+20,RS0+(RS1-RS0)/3,RS0+(RS1-RS0)*2/3,RS1];
@@ -610,12 +621,12 @@ function buildArches(){
 }
 function buildBanners(){
   const poleG=new THREE.CylinderGeometry(.08,.08,6.5,6);poleG.translate(0,3.25,0);
-  const banG=new THREE.PlaneGeometry(1.6,3.4);banG.translate(.95,4.4,0);
+  const banG=twoSidedPlane(1.6,3.4,.95,4.4,0);
   const byc=new Map();let i=0;
   for(let s=40;s<TLEN;s+=55,i++){const sg=i%2?1:-1;const f=tf(s);const x=f.x+sg*5.2*f.rx,z=f.z+sg*5.2*f.rz;if(clsAt(x,z)===2)continue;
     const k=Math.floor((z-GZ0)/(STEP*CHROWS));let c=byc.get(k);if(!c)byc.set(k,c={p:[],b:[],z:z});
     const y=hAt(x,z);c.p.push(MX(x,y,z));c.b.push(MX(x,y,z,1,1,1,Math.atan2(f.tx,f.tz)+(sg>0?-Math.PI/2:Math.PI/2)))}
-  const pm=mat(null,{color:0x4a3a2a}),bm=new THREE.MeshStandardMaterial({map:TEX.banner,side:THREE.DoubleSide,roughness:.8});
+  const pm=mat(null,{color:0x4a3a2a}),bm=new THREE.MeshStandardMaterial({map:TEX.banner,roughness:.8});
   for(const c of byc.values()){instChunk(poleG,pm,c.p,null,c.z);instChunk(banG,bm,c.b,null,c.z,false)}
 }
 function buildRuins(){
@@ -1096,6 +1107,11 @@ function showFinish(){
 
 /* ---------- Kamera: Verfolger + freie Ansicht (wie im Rom-Modell) ---------- */
 let follow=true,fly=null;
+/* Verfolgerkamera: 5 Zoomstufen (Taste V): Abstand hinter dem Fahrer, Höhe über ihm, Blick voraus, Nebel-Faktor */
+const ZOOM=[{back:6.5,up:2.5,la:10,fog:1},{back:13,up:7,la:10,fog:1},{back:35,up:35,la:14,fog:1.2},{back:92,up:160,la:0,fog:1.6},{back:289,up:500,la:0,fog:1.9}];
+let zoomLv=0;
+function setZoom(n){zoomLv=((n%ZOOM.length)+ZOOM.length)%ZOOM.length;$('bChase').textContent=`Verfolger ${zoomLv+1}/${ZOOM.length}`;
+  if(state!=='menu'&&camMode!==2){const m=$('msg'),old=m.textContent;if(!old||/^Kamera/.test(old)){m.textContent=`Kamera ${zoomLv+1}/${ZOOM.length} · ${ZOOM[zoomLv].up<10?'bodennah':Math.round(ZOOM[zoomLv].up)+' m hoch'}`;clearTimeout(setZoom.t);setZoom.t=setTimeout(()=>{if(/^Kamera/.test(m.textContent))m.textContent=''},1200)}}}
 function setCam(m){
   camMode=m;controls.enabled=m===2;
   $('bChase').classList.toggle('on',m!==2);$('bFree').classList.toggle('on',m===2);
@@ -1138,9 +1154,9 @@ function updateCamera(dt,snap){
     sun.position.set(controls.target.x+SUN.x*200,controls.target.y+SUN.y*200,controls.target.z+SUN.z*200);sun.target.position.copy(controls.target);
     return;
   }
-  camera.near=.5;camera.far=1800;scene.fog.near=140;scene.fog.far=950;sky.scale.setScalar(1);
+  const Z=ZOOM[zoomLv];camera.near=.5;camera.far=1800;scene.fog.near=140*Z.fog;scene.fog.far=950*Z.fog;sky.scale.setScalar(1);
   const p=me.r.g.position,f=entPose(me).f;
-  const back=camMode===0?6.5:11,up=camMode===0?2.5:6,cl=me.lat*.65;
+  const back=Z.back,up=Z.up,cl=me.lat*.65*(zoomLv>=3?0:1);
   swayT+=dt;const sw=$('cSway').checked&&state!=='menu'?Math.sin(swayT*.45)*1.3+Math.sin(swayT*.17+1.2)*.5:0;       // langsames Hin- und Herschwenken (m seitlich)
   const wantX=f.x+(cl+sw)*f.rx-f.tx*back,wantZ=f.z+(cl+sw)*f.rz-f.tz*back;
   const k=snap?1:1-Math.exp(-dt*22);
@@ -1148,8 +1164,8 @@ function updateCamera(dt,snap){
     camera.position.x+=f.tx*al+f.rx*la*k;camera.position.z+=f.tz*al+f.rz*la*k}
   const wantY=Math.max(p.y+up,hAt(camera.position.x,camera.position.z)+1.3);
   camera.position.y+=(wantY-camera.position.y)*k;
-  camera.lookAt(p.x+f.tx*10+f.rx*sw*.25,p.y+(camMode===0?1.2:.6),p.z+f.tz*10+f.rz*sw*.25);
-  camera.fov=60+Math.min(me.v*1.3,14);camera.updateProjectionMatrix();
+  camera.lookAt(p.x+f.tx*Z.la+f.rx*sw*.25,p.y+(zoomLv<2?1.2:0),p.z+f.tz*Z.la+f.rz*sw*.25);
+  camera.fov=zoomLv>=3?55:60+Math.min(me.v*1.3,14);camera.updateProjectionMatrix();
   sky.position.copy(camera.position);
   sun.position.set(p.x+SUN.x*200,p.y+SUN.y*200,p.z+SUN.z*200);sun.target.position.copy(p);
 }
@@ -1168,7 +1184,7 @@ function updateHud(dt,pw){
   const r=rankOf().indexOf(me)+1;$('vRank').textContent=`${r}/${ents.length}`;
   const t=me.fin?me.t:Math.max(0,tRace);$('vTime').textContent=`${Math.floor(t/60)}:${Math.floor(t%60).toString().padStart(2,'0')}`;
   const dk=Math.max(0,Math.min(me.s,RS1)-RS0)/1000;$('vDist').textContent=`${dk.toFixed(2).replace('.',',')} / ${((RS1-RS0)/1000).toFixed(1).replace('.',',')} km`;
-  $('vAlt').textContent=`${Math.round(me.r.g.position.y+YB)} m ü. A.`;
+  $('vAlt').textContent=`${Math.round(me.r.g.position.y+YB)} m`;
   ents.forEach(e=>{e.dot.style.left=mini._pos(clamp((e.s-RS0)/(RS1-RS0),0,1))});
   drawProfMarker();
   $('simW').textContent=simPower+' W';$('simSlider').value=simPower;$('gradeV').textContent=extraGrade+' %';
@@ -1190,7 +1206,7 @@ addEventListener('keydown',e=>{
   else if(k==='ArrowRight'||k==='d'||k==='D')KEY.right=true;
   else if(k==='ArrowUp'||k==='w'||k==='W'){simPower=Math.min(600,simPower+(e.shiftKey?25:10));e.preventDefault()}
   else if(k==='ArrowDown'||k==='s'||k==='S'){simPower=Math.max(0,simPower-(e.shiftKey?25:10));e.preventDefault()}
-  else if(k==='v'||k==='V'||k==='c'||k==='C'){if(state!=='menu'){if(camMode===2)setCam(0);else setCam(2)}}
+  else if(k==='v'||k==='V'||k==='c'||k==='C'){if(state!=='menu'){if(camMode===2){setCam(0);setZoom(0)}else setZoom(zoomLv+1)}}
   else if(k==='p'||k==='P')paused=!paused;
   else if(k==='r'||k==='R'){if(state!=='menu')resetRace()}
 });
@@ -1202,7 +1218,7 @@ $('gradeSlider').addEventListener('input',e=>{extraGrade=+e.target.value});
 $('realGrade').addEventListener('change',e=>{useReal=e.target.checked});
 $('btnConnect').addEventListener('click',connectErgo);
 $('btnAgain').addEventListener('click',resetRace);$('btnLogFin').addEventListener('click',downloadLog);$('bLog').addEventListener('click',downloadLog);
-$('bChase').addEventListener('click',()=>setCam(0));
+$('bChase').addEventListener('click',()=>{if(camMode===2)setCam(0);else setZoom(zoomLv+1)});
 $('bFree').addEventListener('click',()=>setCam(2));
 $('bRoute').addEventListener('click',e=>{routeOn=!routeOn;e.target.classList.toggle('on',routeOn);routeMeshes.forEach(m=>m.visible=routeOn)});
 $('bLab').addEventListener('click',e=>{showLabels=!showLabels;e.target.classList.toggle('on',showLabels)});
