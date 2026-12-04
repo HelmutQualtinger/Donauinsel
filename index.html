@@ -1053,8 +1053,9 @@ function update(dt){
     for(const e of ents){if(!e.ai)continue;
       if(state!=='race'&&!e.fin&&state!=='done')continue;
       const g2=tf(e.s).grade;
-      const target=e.fin?0:clamp(e.base*aiScale+Math.sin(tRace/9+e.ph)*.9-g2*60,3,13*Math.max(1,aiScale));
-      e.v+=(target-e.v)*Math.min(1,dt*(e.fin?.8:1.5));
+      // Mitfahrer mit derselben Physik wie du: konstante Leistung für ihr Zieltempo in der Ebene -> Beschleunigung aus dem Stand, Berge bremsen, Gefälle beschleunigt
+      if(e.fin)e.v+=(0-e.v)*Math.min(1,dt*.8);
+      else{const vt=Math.max(3,e.base*aiScale+Math.sin(tRace/9+e.ph)*.9);e.v=Math.min(17,stepSpeed(e.v,pOf(vt,0),dt,.005,clamp(g2,-.15,.25)))}
       e.s+=e.v*dt;e.laneT+=dt*.25;e.lat=Math.sin(e.laneT)*2.2;
       if(!e.fin&&e.s>=RS1){e.fin=true;e.t=tRace}
       e.s=Math.min(e.s,Math.min(RS1+58,TLEN-3));
