@@ -31,6 +31,12 @@
   .mid{font-size:24px;font-weight:700}
   #hudL{left:14px;top:14px;display:flex;gap:22px;align-items:flex-end}
   #hudR{right:14px;top:14px;text-align:right;min-width:190px}
+  #vOrder{margin-top:8px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;width:100%}
+  #vOrder th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:400;padding:1px 0 1px 8px;text-align:right}
+  #vOrder td{padding:2px 0 2px 8px;text-align:right;white-space:nowrap}
+  #vOrder th:first-child,#vOrder td:first-child{text-align:left;padding-left:0}
+  #vOrder tr.me td{font-weight:700;background:rgba(227,185,91,.18)}
+  #vOrder i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;border:1px solid rgba(255,255,255,.5)}
   #top{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(46vw,640px)}
   #mini{position:relative;height:46px;padding:0}
   #mini .bar{position:absolute;left:14px;right:14px;top:22px;height:4px;background:rgba(239,226,194,.35);border-radius:2px}
@@ -98,6 +104,7 @@
   <div class="lbl" style="margin-top:6px">Zeit</div><div class="mid" id="vTime">0:00</div>
   <div class="lbl" style="margin-top:6px">Strecke · Höhe</div><div id="vDist" style="font-size:15px">0,00 km</div>
   <div id="vAlt" style="font-size:13px;opacity:.85">157 m ü. A.</div>
+  <table id="vOrder"><thead><tr><th></th><th>Watt</th><th>FTP</th><th>Zeit</th><th>Abstand</th></tr></thead><tbody></tbody></table>
 </div>
 
 <div id="ergo" class="panel hidden">
@@ -943,7 +950,7 @@ function initEntities(){
   for(const e of ents)scene.remove(e.r.g);ents.length=0;
   for(let i=0;i<6;i++){
     const r=makeRider(COLS[i]);scene.add(r.g);
-    ents.push({name:NAMES[i],r,s:RS0+20-2.5-Math.floor(i/2)*3.2,lat:i===0?0:((i%2)?-1:1)*1.6,v:0,fin:false,t:0,base:i===0?0:R(8.3,10.2),ph:R(0,6),ai:i>0,laneT:R(0,6),latv:0});
+    ents.push({name:NAMES[i],r,s:RS0+20-2.5-Math.floor(i/2)*3.2,lat:i===0?0:((i%2)?-1:1)*1.6,v:0,fin:false,t:0,base:i===0?0:R(8.3,10.2),ph:R(0,6),ai:i>0,laneT:R(0,6),latv:0,tr:[],pw:0});
   }
   me=ents[0];
 }
@@ -982,7 +989,10 @@ function resetRace(){
   setCam(0);updateCamera(1,true);
 }
 function getPower(){
-  if(ergo.connected&&performance.now()-ergo.t<3000)return{p:ergo.power,c:ergo.cadence||60+ergo.power*.12,real:true};
+  if(ergo.connected){   // Ergometer verbunden: nur echte Werte; ohne frische Daten (>3 s) = 0 W (nicht treten -> ausrollen), der Simulationswert wird ignoriert
+    if(performance.now()-ergo.t<3000)return{p:ergo.power,c:ergo.cadence||(ergo.power>5?60+ergo.power*.12:0),real:true};
+    return{p:0,c:0,real:true};
+  }
   return{p:simPower,c:simPower>5?clamp(70+(simPower-100)*.12,55,110):0,real:false};
 }
 function stepSpeed(v,Pw,dt,crr,gr){
@@ -1003,7 +1013,10 @@ function place(e){
 function update(dt){
   const pw=getPower();
   if(state==='countdown'){
-    cdT-=dt;const n=Math.ceil(cdT);$('msg').textContent=cdT>0?n:'VIA!';
+    if(ergo.connected){   // Ergometer verbunden: Start erst, wenn getreten wird (≥ 15 W)
+      if(pw.p>=15)cdT=0;else{cdT=3.99;$('msg').textContent='Trete an, um zu starten …'}
+    }else cdT-=dt;
+    const n=Math.ceil(cdT);if(!ergo.connected||cdT<=0)$('msg').textContent=cdT>0?n:'VIA!';
     if(cdT<=0){state='race';setTimeout(()=>{if(state==='race')$('msg').textContent=''},900)}
   }
   if(state==='race'||state==='done'){
@@ -1023,10 +1036,13 @@ function update(dt){
     me.s=Math.min(me.s,Math.min(RS1+60,TLEN-2));
     const now=performance.now();
     if(ergo.connected&&ergo.cp&&now-ergo.lastSend>1500){const gp=clamp(gr*100,-8,15);if(ergo.lastGrade===null||Math.abs(gp-ergo.lastGrade)>.2){sendGrade(gp);ergo.lastGrade=gp}ergo.lastSend=now}
+    // Mitfahrer: bei verbundenem Ergometer dient der Regler „Simulierte Leistung" als Referenz für ihr Tempo (Ebene, 180 W = Grundtempo)
+    const flatV=P=>{let v=6;for(let k=0;k<30;k++)v=Math.cbrt(Math.max(1,P*.975-3.9*v)/.192);return v};
+    const aiScale=ergo.connected?clamp(flatV(Math.max(20,simPower))/flatV(180),.4,2):1;AISC=aiScale;
     for(const e of ents){if(!e.ai)continue;
       if(state!=='race'&&!e.fin&&state!=='done')continue;
       const g2=tf(e.s).grade;
-      const target=e.fin?0:clamp(e.base+Math.sin(tRace/9+e.ph)*.9-g2*60,4,13);
+      const target=e.fin?0:clamp(e.base*aiScale+Math.sin(tRace/9+e.ph)*.9-g2*60,3,13*Math.max(1,aiScale));
       e.v+=(target-e.v)*Math.min(1,dt*(e.fin?.8:1.5));
       e.s+=e.v*dt;e.laneT+=dt*.25;e.lat=Math.sin(e.laneT)*2.2;
       if(!e.fin&&e.s>=RS1){e.fin=true;e.t=tRace}
@@ -1053,6 +1069,21 @@ function downloadLog(){
   if(!LOG.length){$('msg').textContent='Noch keine Daten – Log füllt sich ab dem Start im Sekundentakt';setTimeout(()=>{if(state!=='countdown')$('msg').textContent=''},2500);return}
   const d=new Date(),p2=v=>String(v).padStart(2,'0'),name=`donauinsel_log_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.csv`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+logCsv()],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+/* Rangliste: alle Fahrer nach Strecke, mit Leistung (KI: aus Tempo und Steigung geschätzt), FTP (du: 200 W; KI: Leistung ihres Grundtempos in der Ebene)
+   sowie Zeit- und Streckenabstand zu dir (+ = vor dir, − = hinter dir). Die Zeit kommt aus den Spuren [Rennzeit, Strecke] jedes Fahrers. */
+let AISC=1;const ME_FTP=200,pOf=(v,g)=>(.192*v*v*v+3.9*v+784.8*g*v)/.975;
+function tAtS(tr,s){if(!tr.length)return 0;if(s<=tr[0][1])return tr[0][0];if(s>=tr[tr.length-1][1])return tr[tr.length-1][0];
+  let lo=0,hi=tr.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(tr[m][1]<s)lo=m;else hi=m}
+  const a=tr[lo],b=tr[hi];return a[0]+(b[0]-a[0])*(s-a[1])/((b[1]-a[1])||1)}
+function orderUpdate(pw,dt){
+  if(state==='race'){for(const e of ents){const l=e.tr[e.tr.length-1];if(!l||tRace-l[0]>=.5)e.tr.push([tRace,e.s]);
+    const p=e===me?pw.p:Math.max(0,pOf(e.v,tf(e.s).grade));e.pw+=(p-e.pw)*Math.min(1,dt*.5)}}
+  const rows=rankOf().map((e,i)=>{
+    const gap=e.s-me.s;let t=0;if(e!==me)t=gap>=0?tRace-tAtS(e.tr,me.s):-(tRace-tAtS(me.tr,e.s));
+    const ftp=e===me?ME_FTP:pOf(e.base*AISC,0),m=Math.abs(gap),col='#'+COLS[ents.indexOf(e)].toString(16).padStart(6,'0'),sg=v=>v>0?'+':v<0?'−':'';
+    return `<tr${e===me?' class="me"':''}><td>${i+1} <i style="background:${col}"></i>${e.name}</td><td>${Math.round(e.pw)}</td><td>${Math.round(ftp)}</td>`+
+      (e===me?'<td>–</td><td>–</td>':`<td>${sg(t)}${Math.abs(t).toFixed(1).replace('.',',')} s</td><td>${sg(gap)}${m>=1000?(m/1000).toFixed(2).replace('.',',')+' km':Math.round(m)+' m'}</td>`)+'</tr>'}).join('');
+  $('vOrder').tBodies[0].innerHTML=rows}
 function rankOf(){return[...ents].sort((a,b)=>(a.fin&&b.fin)?a.t-b.t:a.fin?-1:b.fin?1:b.s-a.s)}
 function showFinish(){
   const arr=rankOf();const fm=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(1).padStart(4,'0');return `${m}:${s}`};
@@ -1133,6 +1164,7 @@ function updateHud(dt,pw){
   $('logN').textContent=LOG.length;
   $('vGrade').textContent=(gr>=0?'':'−')+Math.abs(gr).toFixed(1).replace('.',',')+'%';
   if(ergo.connected&&ergo.hr){$('hrBox').classList.remove('hidden');$('vHr').textContent=ergo.hr}
+  orderUpdate(pw,.08);
   const r=rankOf().indexOf(me)+1;$('vRank').textContent=`${r}/${ents.length}`;
   const t=me.fin?me.t:Math.max(0,tRace);$('vTime').textContent=`${Math.floor(t/60)}:${Math.floor(t%60).toString().padStart(2,'0')}`;
   const dk=Math.max(0,Math.min(me.s,RS1)-RS0)/1000;$('vDist').textContent=`${dk.toFixed(2).replace('.',',')} / ${((RS1-RS0)/1000).toFixed(1).replace('.',',')} km`;
