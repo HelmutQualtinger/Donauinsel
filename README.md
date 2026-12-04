@@ -10,19 +10,34 @@ Rennstrecke über die gesamte Donauinsel (Nord → Süd) im Rom-Look, per Ergome
 *Nachtmodus (Taste N) mit Mond, Sternen, Fahrradlicht und Feuerwerk*
 
 ## Starten
-`./start.sh` → http://localhost:8123 (Chrome/Edge; Web Bluetooth braucht localhost/https).
+`./start.sh` startet den lokalen Server (Port 8123), wartet bis er antwortet und öffnet dann den Browser → http://localhost:8123 (Chrome/Edge; Web Bluetooth braucht localhost/https). Beenden mit Strg+C.
+Live-Version: https://helmutqualtinger.github.io/Donauinsel/
 
 ## Ergometer
-- Bluetooth FTMS (Indoor Bike Data) oder Cycling Power; Watt treiben den Fahrer (Physikmodell: 80 kg, CdA 0,32).
-- Cadence und Puls werden angezeigt, falls vom Gerät geliefert.
-- Der Regler „Widerstand (Steigung)" wirkt im Spiel und wird per FTMS-Simulationsparameter ans Gerät gesendet.
-- Ohne Gerät: ↑/↓ (Shift = ±25 W) oder Regler.
+- Bluetooth FTMS (Indoor Bike Data) oder Cycling Power; die gemessenen Watt treiben den Fahrer (Physik: Fahrer + Rad 80 kg einstellbar, CdA 0,32). Trittfrequenz und Puls werden angezeigt, falls vom Gerät geliefert.
+- **Ist ein Ergometer verbunden, zählen nur seine Werte.** Kommen keine Daten (nicht treten), sind es 0 W und der Fahrer rollt aus. Das Rennen startet erst, wenn du trittst (ab 15 W), ohne Countdown.
+- Der Regler „Simulierte Leistung" gibt dann nur das Tempo der Mitfahrer vor (180 W = Grundtempo). Ohne Gerät treibt er deinen Fahrer: ↑/↓ (Shift = ±25 W) oder Regler, Start mit Countdown.
+- **Steigung/Widerstand:** echte Steigung aus dem Höhenmodell plus „Zusatzwiderstand" (0–10 %) werden im Spiel berechnet und per FTMS-Simulationsparameter ans Gerät gesendet.
+- **Automatische Widerstandsregelung nach Trittfrequenz:** unter 60 U/min wird der Widerstand gesenkt, bis sie wieder ≥ 65 liegt; über 95 U/min wird er erhöht (bis +8 %), bis sie wieder ≤ 90 liegt. Im Normalbereich kehrt er langsam zum Sollwert zurück. Angezeigt im Ergometer-Panel („· −x % Entlastung" bzw. „· +x % mehr").
+- **Gewicht** (Fahrer + Rad, 40–200 kg) im Ergometer-Panel; gilt für alle Fahrer gleich und wird gespeichert.
+- Anzeigen: Tacho mit Watt, U/min, Steigung, **kumulierten kcal** (Arbeit / (4,184 · 24 % Wirkungsgrad)) und Puls; Rangliste mit Watt, FTP und Zeit-/Streckenabstand.
 
-## Steuerung
-←/→ bzw. A/D lenken · P Pause · C Kamera · R Neustart
+## Mitfahrer
+Fünf KI-Fahrer, je mit festem Grundtempo (30–37 km/h). Sie fahren mit konstanter Leistung nach derselben Physik wie du: Beschleunigung aus dem Stand, Berge bremsen, Gefälle beschleunigt. Die FTP-Spalte der Rangliste ist die Leistung ihres Grundtempos in der Ebene.
+
+## Trainingslog
+Ab dem Start wird jede Sekunde ein Datensatz geschrieben: Uhrzeit, Zeit, Puls, Geschwindigkeit, Watt, Höhe, Koordinaten (lat/lon und Szene), gefahrene Strecke, Arbeit (kJ), kcal, Trittfrequenz, Steigung. Download als CSV über „Log als CSV" (Ansicht-Panel und Zielzusammenfassung); ein Neustart löscht das Log.
+
+## Steuerung und Ansicht
+- ←/→ bzw. A/D lenken · P Pause · R Neustart · N Nacht · M Musik · F Show
+- **V** schaltet durch 5 Zoomstufen der Verfolgerkamera (von bodennah bis 500 m Höhe, 30° hinter dem Fahrer); „Frei" (Zoom 3–5000 m) im Ansicht-Panel, Klick auf Gelände fliegt dorthin.
+- Panels sind verschiebbar und minimierbar. Die Kamera schwenkt leicht hin und her (abschaltbar), FPS-Anzeige und Auto-Qualität (adaptive Auflösung) im Ansicht-Panel.
+- URL-Parameter: `?auto` startet ohne Menü · `&z=0.3` bei 30 % der Strecke · `&w=250` Simulationsleistung · `&free` freie Kamera · `&night` Nachtmodus · `&stage=…` Etappe.
+
+## Nacht und Shows
+Nachtmodus mit Sternkatalog, Mond (Ephemeride), Fahrradlichtern (Scheinwerfer, Rücklicht) und dunklem Fluss. Nur nachts und nur in der Nähe (< 5 km): Feuerwerk am Donauturm und Lasershow an der Nordbrücke, beide spiegeln sich im Wasser. Musik: Donauwalzer (U.S. Marine Band, gemeinfrei).
 
 ## Welt
-- Streifen von 770 m Breite: Neue Donau (West), Insel, Donau (Ost), Ufermauern mit Arkaden – kein Quadrat.
-- Maßstab 1:4 (5,25 km), 1:2 oder 1:1 (21 km).
+- Reale Donauinsel (21,5 km, Nord → Süd) aus OpenStreetMap und Höhenmodell, ohne Begrenzungsmauer; die Durchfahrten unter den Brücken sind mindestens 3,5 m hoch.
 - Rom-Elemente: Pinien, Zypressenallee, Triumphbögen (Start/Checkpoints/Ziel), römische Bogenbrücken, Kolosseum, Pantheon, Castel Sant'Angelo, Vittoriano, Aquädukte, Trajanssäulen, Obelisken, SPQR-Banner.
-- Debug: `?auto&z=0.3` startet direkt bei 30 % der Strecke.
+- Wiener Wahrzeichen: Donauturm, UNO-City, Mexikokirche.

@@ -1,6 +1,6 @@
 /* Service Worker: macht die App installierbar und offline-fähig.
    Alles Gleiche-Herkunft-GET wird beim Abruf gecacht (Cache zuerst, im Hintergrund aktualisiert). */
-const CACHE = 'donauinsel-v17';
+const CACHE = 'donauinsel-v18';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'scene.json', 'scene.bin', 'three.min.js', 'OrbitControls.js',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/stars6.json', 'assets/starmap_smooth.jpg',
   'music.js', 'shows.js', 'bikelights.js', 'night_sky.js', 'vienna_models.js', 'panels.js'];

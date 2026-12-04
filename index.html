@@ -118,6 +118,7 @@
   <div class="row"><span>Simulierte Leistung</span><b id="simW">180 W</b></div>
   <input type="range" id="simSlider" min="0" max="600" step="5" value="180">
   <div class="row"><label><input type="checkbox" id="realGrade" checked> echte Steigung aus Höhenmodell</label></div>
+  <div class="row"><span>Gewicht Fahrer + Rad</span><span><input type="number" id="massIn" min="40" max="200" step="1" value="80" style="width:56px"> kg</span></div>
   <div class="row"><span>Zusatzwiderstand</span><b id="gradeV">0 %</b></div>
   <input type="range" id="gradeSlider" min="0" max="10" step="0.5" value="0">
   <div style="margin-top:6px;font-size:11px;opacity:.75"><kbd>←</kbd><kbd>→</kbd> lenken · <kbd>↑</kbd><kbd>↓</kbd> Watt · <kbd>V</kbd> Ansicht · <kbd>P</kbd> Pause · <kbd>R</kbd> Neustart<br>Freie Ansicht: <b>Klick</b> auf Gelände = dorthin fliegen · Ziehen = drehen · <kbd>N</kbd> Nacht</div>
@@ -142,8 +143,8 @@
     <h2>DONAUINSEL · VON NORD NACH SÜD · ROMA</h2>
     <p>Die reale Donauinsel aus OpenStreetMap-Daten mit Höhenmodell (Terrarium/DGM): die Donau auf der einen, die Neue Donau auf der anderen Seite, die echten Brücken als römische Bogenbrücken – alles im Stil der Ewigen Stadt: Pinien, Triumphbögen, SPQR-Banner, Kolosseum und Pantheon.</p>
     <ul>
-      <li><b>Ergometer:</b> Bluetooth (FTMS / Cycling Power) – deine Watt treiben den Fahrer, die echte Steigung wird ans Gerät gesendet. Ohne Gerät: <kbd>↑</kbd>/<kbd>↓</kbd> oder Regler.</li>
-      <li><b>Ansicht:</b> <kbd>V</kbd> wechselt zur freien Ansicht (wie im Rom-Modell: Zoom 3 m bis 5000 m, Orte-Liste, Beschriftung).</li>
+      <li><b>Ergometer:</b> Bluetooth (FTMS / Cycling Power) – deine Watt treiben den Fahrer, die Steigung wird ans Gerät gesendet; das Rennen startet, sobald du trittst. Ohne Gerät: <kbd>↑</kbd>/<kbd>↓</kbd> oder Regler.</li>
+      <li><b>Ansicht:</b> <kbd>V</kbd> schaltet durch 5 Zoomstufen (bis 500 m Höhe); die freie Ansicht bietet Zoom 3 m bis 5000 m, Orte-Liste und Beschriftung. <kbd>N</kbd> Nacht mit Feuerwerk und Lasershow, Trainingslog als CSV.</li>
     </ul>
     <p>Etappe:
       <select id="stage">
@@ -949,7 +950,12 @@ async function connectErgo(){
    Spiel
    ===================================================================== */
 const KEY={left:false,right:false};
+/* Gewicht (Fahrer + Rad) – gilt für alle Fahrer gleich; Mitfahrer behalten ihre Leistung (Referenz 80 kg), werden bei mehr Gewicht also bergauf langsamer */
+let MASS=+(localStorage.getItem('donauinsel.mass')||80);if(!(MASS>=40&&MASS<=200))MASS=80;
 let simPower=180,extraGrade=0,useReal=true;
+/* Automatische Widerstandsregelung nach Trittfrequenz: unter 60 U/min wird der Widerstand (Steigung) gesenkt, bis sie wieder ≥ 65 liegt;
+   über 95 U/min wird er erhöht, bis sie wieder ≤ 90 liegt; im Normalbereich kehrt er langsam zum Sollwert zurück */
+let easeG=0,easeLow=false,easeHigh=false;   // easeG > 0: entlastet, < 0: zusätzlicher Widerstand (Prozentpunkte Steigung)
 const NAMES=['Du','Marcus','Livia','Julius','Octavia','Brutus'];
 const COLS=[0xe3b95b,0x2f5d9f,0x2e8b57,0xf2efe6,0x7b3f98,0xe07b22];
 const ents=[];let state='menu',tRace=0,cdT=0,camMode=0,paused=false,showLabels=true;
@@ -1007,7 +1013,7 @@ function getPower(){
   return{p:simPower,c:simPower>5?clamp(70+(simPower-100)*.12,55,110):0,real:false};
 }
 function stepSpeed(v,Pw,dt,crr,gr){
-  const m=80,rho=1.2,cda=.32,eff=.975,g=9.81,th=Math.atan(gr);
+  const m=MASS,rho=1.2,cda=.32,eff=.975,g=9.81,th=Math.atan(gr);
   const F=Pw*eff/Math.max(v,2)-(.5*rho*cda*v*v+m*g*(crr*Math.cos(th)+Math.sin(th)));
   return Math.max(0,v+F/m*dt);
 }
@@ -1036,7 +1042,13 @@ function update(dt){
     me.latv+=((steer*4)-me.latv)*Math.min(1,dt*7);me.lat+=me.latv*dt;
     let wall=false;if(Math.abs(me.lat)>9){me.lat=Math.sign(me.lat)*9;me.latv=0;wall=true}
     const a=Math.abs(me.lat);const surf=a<3.1?.004:a<4.4?.010:.025;
-    const f=tf(me.s);const gr=(useReal?f.grade:0)+extraGrade/100;
+    const f=tf(me.s);const g0=(useReal?f.grade:0)+extraGrade/100;
+    {const cad=ergo.connected&&performance.now()-ergo.t<3000?ergo.cadence:0;
+      if(state==='race'&&cad>=10){if(cad<60)easeLow=true;else if(cad>=65)easeLow=false;if(cad>95)easeHigh=true;else if(cad<=90)easeHigh=false}else easeLow=easeHigh=false;
+      if(easeLow)easeG+=1.5*dt;else if(easeHigh)easeG-=1.5*dt;
+      else if(easeG>0&&cad>70)easeG=Math.max(0,easeG-.2*dt);else if(easeG<0&&cad>=10&&cad<85)easeG=Math.min(0,easeG+.2*dt);
+      easeG=clamp(easeG,-8,Math.max(0,g0*100))}      // Entlasten nie über den vorhandenen Widerstand hinaus; Zusatzwiderstand höchstens +8 %
+    const gr=g0-easeG/100;
     const P_=state==='race'?pw.p:0;
     me.v=stepSpeed(me.v,P_,dt,surf+(wall?.01:0),clamp(gr,-.15,.25));
     if(state==='done')me.v*=Math.pow(.6,dt);
@@ -1055,7 +1067,7 @@ function update(dt){
       const g2=tf(e.s).grade;
       // Mitfahrer mit derselben Physik wie du: konstante Leistung für ihr Zieltempo in der Ebene -> Beschleunigung aus dem Stand, Berge bremsen, Gefälle beschleunigt
       if(e.fin)e.v+=(0-e.v)*Math.min(1,dt*.8);
-      else{const vt=Math.max(3,e.base*aiScale+Math.sin(tRace/9+e.ph)*.9);e.v=Math.min(17,stepSpeed(e.v,pOf(vt,0),dt,.005,clamp(g2,-.15,.25)))}
+      else{const vt=Math.max(3,e.base*aiScale+Math.sin(tRace/9+e.ph)*.9);e.v=Math.min(17,stepSpeed(e.v,pOf(vt,0,80),dt,.005,clamp(g2,-.15,.25)))}
       e.s+=e.v*dt;e.laneT+=dt*.25;e.lat=Math.sin(e.laneT)*2.2;
       if(!e.fin&&e.s>=RS1){e.fin=true;e.t=tRace}
       e.s=Math.min(e.s,Math.min(RS1+58,TLEN-3));
@@ -1083,7 +1095,7 @@ function downloadLog(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+logCsv()],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 /* Rangliste: alle Fahrer nach Strecke, mit Leistung (KI: aus Tempo und Steigung geschätzt), FTP (du: 200 W; KI: Leistung ihres Grundtempos in der Ebene)
    sowie Zeit- und Streckenabstand zu dir (+ = vor dir, − = hinter dir). Die Zeit kommt aus den Spuren [Rennzeit, Strecke] jedes Fahrers. */
-let AISC=1;const ME_FTP=200,pOf=(v,g)=>(.192*v*v*v+3.9*v+784.8*g*v)/.975;
+let AISC=1;const ME_FTP=200,pOf=(v,g,m=MASS)=>(.192*v*v*v+m*.04905*v+m*9.81*g*v)/.975;
 function tAtS(tr,s){if(!tr.length)return 0;if(s<=tr[0][1])return tr[0][0];if(s>=tr[tr.length-1][1])return tr[tr.length-1][0];
   let lo=0,hi=tr.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(tr[m][1]<s)lo=m;else hi=m}
   const a=tr[lo],b=tr[hi];return a[0]+(b[0]-a[0])*(s-a[1])/((b[1]-a[1])||1)}
@@ -1092,7 +1104,7 @@ function orderUpdate(pw,dt){
     const p=e===me?pw.p:Math.max(0,pOf(e.v,tf(e.s).grade));e.pw+=(p-e.pw)*Math.min(1,dt*.5)}}
   const rows=rankOf().map((e,i)=>{
     const gap=e.s-me.s;let t=0;if(e!==me)t=gap>=0?tRace-tAtS(e.tr,me.s):-(tRace-tAtS(me.tr,e.s));
-    const ftp=e===me?ME_FTP:pOf(e.base*AISC,0),m=Math.abs(gap),col='#'+COLS[ents.indexOf(e)].toString(16).padStart(6,'0'),sg=v=>v>0?'+':v<0?'−':'';
+    const ftp=e===me?ME_FTP:pOf(e.base*AISC,0,80),m=Math.abs(gap),col='#'+COLS[ents.indexOf(e)].toString(16).padStart(6,'0'),sg=v=>v>0?'+':v<0?'−':'';
     return `<tr${e===me?' class="me"':''}><td>${i+1} <i style="background:${col}"></i>${e.name}</td><td>${Math.round(e.pw)}</td><td>${Math.round(ftp)}</td>`+
       (e===me?'<td>–</td><td>–</td>':`<td>${sg(t)}${Math.abs(t).toFixed(1).replace('.',',')} s</td><td>${sg(gap)}${m>=1000?(m/1000).toFixed(2).replace('.',',')+' km':Math.round(m)+' m'}</td>`)+'</tr>'}).join('');
   $('vOrder').tBodies[0].innerHTML=rows}
@@ -1188,7 +1200,7 @@ function updateHud(dt,pw){
   $('vAlt').textContent=`${Math.round(me.r.g.position.y+YB)} m`;
   ents.forEach(e=>{e.dot.style.left=mini._pos(clamp((e.s-RS0)/(RS1-RS0),0,1))});
   drawProfMarker();
-  $('simW').textContent=simPower+' W';$('simSlider').value=simPower;$('gradeV').textContent=extraGrade+' %';
+  $('simW').textContent=simPower+' W';$('simSlider').value=simPower;$('gradeV').textContent=extraGrade+' %'+(easeG>.05?` · −${easeG.toFixed(1).replace('.',',')} % Entlastung`:easeG<-.05?` · +${(-easeG).toFixed(1).replace('.',',')} % mehr`:'');
 }
 const _pv=new THREE.Vector3();
 function updateLabels(){
@@ -1202,6 +1214,7 @@ function updateLabels(){
 
 /* ---------- Eingabe / UI ---------- */
 addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.type==='number')return;   // Eingabe im Gewichtsfeld steuert nicht das Spiel
   const k=e.key;
   if(k==='ArrowLeft'||k==='a'||k==='A')KEY.left=true;
   else if(k==='ArrowRight'||k==='d'||k==='D')KEY.right=true;
@@ -1214,6 +1227,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const k=e.key;
   if(k==='ArrowLeft'||k==='a'||k==='A')KEY.left=false;
   if(k==='ArrowRight'||k==='d'||k==='D')KEY.right=false});
+$('massIn').value=MASS;$('massIn').addEventListener('change',e=>{let v=Math.round(+e.target.value);if(!(v>=40))v=40;if(v>200)v=200;MASS=v;e.target.value=v;try{localStorage.setItem('donauinsel.mass',v)}catch(x){}});
 $('simSlider').addEventListener('input',e=>{simPower=+e.target.value});
 $('gradeSlider').addEventListener('input',e=>{extraGrade=+e.target.value});
 $('realGrade').addEventListener('change',e=>{useReal=e.target.checked});
