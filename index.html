@@ -697,6 +697,7 @@ function rider(m,k=1){const g=new THREE.Group();_horseG=_horseG||horseGeo();cons
   const ar=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.0,4),m);ar.rotation.z=1.1;ar.position.set(.4,2.3,.1);g.add(ar);
   g.scale.setScalar(k);return g}
 let archS=[];
+const archG=[];   // {g,s,q}: Triumphbögen (Gruppe, Streckenposition, Quadriga) – fuchs_figur.js setzt Esther auf den Zielbogen
 function arch(s,text,big){
   const g=new THREE.Group();const f=tf(s);g.position.set(f.x,f.y,f.z);g.rotation.y=Math.atan2(f.tx,f.tz);
   const st=mat(TEX.stone),sc=big?1.25:1;
@@ -725,7 +726,7 @@ function arch(s,text,big){
   part(2*(half+8*sc)+1,1,7.6,0,atticY+2.9*sc,0);
   const gold=mat(null,{color:0xe3b95b,metalness:.55,roughness:.4});
   part(4,1.4,2.4,0,atticY+4*sc,0,gold);
-  {const q=quadriga(gold,1.5*sc);q.position.set(0,atticY+3.4*sc,0);g.add(q)}
+  {const q=quadriga(gold,1.5*sc);q.position.set(0,atticY+3.4*sc,0);g.add(q);archG.push({g,s,q,top:atticY+2.9*sc+.5})}
   const bm=new THREE.MeshStandardMaterial({map:TEX.banner});
   for(const sg of[-1,1]){const b=new THREE.Mesh(twoSidedPlane(2.6,6,0,0,0),bm);b.position.set(sg*(half-1.4),15*sc-3.2,0);g.add(b)}
   add(g);
@@ -1482,7 +1483,9 @@ requestAnimationFrame(loop);
 <script src="music.js?v=10"></script>
 <script src="shows.js?v=15"></script>
 <script src="ship.js?v=8"></script>
+<script src="fuchs_figur.js?v=20"></script>
 <script src="bikelights.js?v=5"></script>
+<script src="aura.js?v=3"></script>
 <script src="panels.js?v=1"></script>
 <script>
 /* Web-App: installierbar (Chrome/Edge: Knopf „App installieren“; iOS: Teilen ▸ Zum Home-Bildschirm) und offline-fähig */
