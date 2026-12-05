@@ -97,6 +97,7 @@
   <div><div class="lbl">U/min</div><div class="mid" id="vCad">0</div></div>
   <div><div class="lbl">Steigung</div><div class="mid" id="vGrade">0,0%</div></div>
   <div><div class="lbl">kcal</div><div class="mid" id="vKcal">0</div></div>
+  <div id="resBox" class="hidden"><div class="lbl">Stufe</div><div class="mid" id="vRes">–</div></div>
   <div id="hrBox" class="hidden"><div class="lbl">Puls</div><div class="mid" id="vHr">0</div></div>
 </div>
 <div id="top" class="hidden">
@@ -118,6 +119,7 @@
   <div class="row"><span>Simulierte Leistung</span><b id="simW">180 W</b></div>
   <input type="range" id="simSlider" min="0" max="600" step="5" value="180">
   <div class="row"><label><input type="checkbox" id="realGrade" checked> echte Steigung aus Höhenmodell</label></div>
+  <div class="row"><span>Widerstandsstufe am Gerät</span><span><input type="number" id="resMin" min="1" max="24" step="1" style="width:44px"> bis <input type="number" id="resMax" min="1" max="24" step="1" style="width:44px"></span></div>
   <div class="row"><span>Gewicht Fahrer + Rad</span><span><input type="number" id="massIn" min="40" max="200" step="1" value="80" style="width:56px"> kg</span></div>
   <div class="row"><span>Zusatzwiderstand</span><b id="gradeV">0 %</b></div>
   <input type="range" id="gradeSlider" min="0" max="10" step="0.5" value="0">
@@ -904,14 +906,14 @@ function animRider(r,speed,cad,dt){
 /* =====================================================================
    Ergometer (Web Bluetooth: FTMS 0x1826 / Cycling Power 0x1818)
    ===================================================================== */
-const ergo={connected:false,power:0,cadence:0,hr:0,t:0,cp:null,queue:Promise.resolve(),lastGrade:null,lastSend:0};
+const ergo={connected:false,power:0,cadence:0,hr:0,res:null,t:0,cp:null,queue:Promise.resolve(),lastLevel:null,sentRaw:null,off:0,lastChange:0,lastSend:0};
 function setStatus(t){$('status').textContent=t}
 function onIndoorBike(ev){
   const d=ev.target.value;let o=0;const fl=d.getUint16(o,true);o+=2;
   if(!(fl&1)){o+=2}
   if(fl&2)o+=2;
   if(fl&4){ergo.cadence=d.getUint16(o,true)/2;o+=2}
-  if(fl&8)o+=2;if(fl&16)o+=3;if(fl&32)o+=2;
+  if(fl&8)o+=2;if(fl&16)o+=3;if(fl&32){ergo.res=d.getInt16(o,true);o+=2}   // vom Gerät gemeldete Widerstandsstufe
   if(fl&64){ergo.power=Math.max(0,d.getInt16(o,true));o+=2}
   if(fl&128)o+=2;if(fl&256)o+=5;
   if(fl&512){ergo.hr=d.getUint8(o);o+=1}
@@ -928,6 +930,13 @@ function onCyclingPower(ev){
 }
 function onHR(ev){const d=ev.target.value;ergo.hr=(d.getUint8(0)&1)?d.getUint16(1,true):d.getUint8(1)}
 function cpWrite(bytes){ergo.queue=ergo.queue.then(async()=>{if(!ergo.cp)return;try{await ergo.cp.writeValueWithResponse(new Uint8Array(bytes))}catch(e){try{await ergo.cp.writeValue(new Uint8Array(bytes))}catch(_){}}}).catch(()=>{})}
+/* Widerstand am Gerät: Zielwiderstandsstufe (FTMS 0x04, Stufe × 10) statt Steigungs-Simulation. Die Stufe bleibt im einstellbaren Bereich (Standard 7–14),
+   bewegt sich höchstens 1 Stufe je 1,5 s und folgt der Gesamtsteigung: 0 % = Stufe 11, ab +6 % = 14, ab −3 % = 8. Maßgeblich ist die vom Gerät GEMELDETE Stufe (sie liegt bei dir 1 unter der gesendeten). */
+let RES_MIN=8,RES_MAX=14;
+/* v2: früher gespeicherte Bereiche (ohne v) verfallen */
+try{const s=JSON.parse(localStorage.getItem('donauinsel.res')||'null');if(s&&s.v===2&&s.min>=1&&s.max<=24&&s.min<=s.max){RES_MIN=s.min;RES_MAX=s.max}}catch(e){}
+function resTarget(pct){const l=pct>=0?11+pct*.5:11+pct;return clamp(Math.round(l),RES_MIN,RES_MAX)}   // gemeldete Stufe: eben 11, ab +6 % 14, ab −3 % 8 (linear dazwischen)
+function sendLevel(l){if(ergo.cp)cpWrite([0x04,Math.round(l*10)])}
 function sendGrade(pct){
   if(!ergo.cp)return;const b=new DataView(new ArrayBuffer(7));b.setUint8(0,0x11);b.setInt16(1,0,true);b.setInt16(3,Math.round(pct*100),true);b.setUint8(5,40);b.setUint8(6,20);
   cpWrite([...new Uint8Array(b.buffer)]);
@@ -942,7 +951,7 @@ async function connectErgo(){
       try{ergo.cp=await s.getCharacteristic(0x2ad9);await ergo.cp.startNotifications().catch(()=>{});cpWrite([0x00]);cpWrite([0x07])}catch(e){ergo.cp=null}}catch(e){}
     if(!ok){const s=await srv.getPrimaryService(0x1818);const c=await s.getCharacteristic(0x2a63);await c.startNotifications();c.addEventListener('characteristicvaluechanged',onCyclingPower);ok=true}
     try{const s=await srv.getPrimaryService(0x180d);const c=await s.getCharacteristic(0x2a37);await c.startNotifications();c.addEventListener('characteristicvaluechanged',onHR)}catch(e){}
-    ergo.connected=true;ergo.t=performance.now();ergo.lastGrade=null;setStatus('✔ '+(dev.name||'Ergometer')+(ergo.cp?' (Steigung wird gesendet)':''));return true;
+    ergo.connected=true;ergo.t=performance.now();ergo.lastLevel=null;ergo.sentRaw=null;ergo.off=0;setStatus('✔ '+(dev.name||'Ergometer')+(ergo.cp?` (Widerstand Stufe ${RES_MIN}–${RES_MAX})`:''));return true;
   }catch(e){setStatus('Fehler: '+(e.message||e));return false}
 }
 
@@ -963,11 +972,14 @@ let me=null,stats={sumP:0,n:0,max:0};
 let LOG=[],logT=0;   // Trainingslog: ein Datensatz je Sekunde Rennzeit
 const mini=$('mini');
 
+/* Mitfahrer-Leistung relativ zur Vorgabeleistung (Regler „Simulierte Leistung"): zwei stärker, einer etwa gleich stark, zwei schwächer -> hält man die Vorgabe, liegt man auf Platz 3–4 von 6 */
+const AI_PF=()=>[1.10,1.04,R(.99,1.02),.96,.90];   // mittlerer Mitfahrer knapp unter/über deiner Vorgabe: Platz 3 oder 4
 function initEntities(){
   for(const e of ents)scene.remove(e.r.g);ents.length=0;
+  const pfs=AI_PF().sort(()=>Math.random()-.5);
   for(let i=0;i<6;i++){
     const r=makeRider(COLS[i]);scene.add(r.g);
-    ents.push({name:NAMES[i],r,s:RS0+20-2.5-Math.floor(i/2)*3.2,lat:i===0?0:((i%2)?-1:1)*1.6,v:0,fin:false,t:0,base:i===0?0:R(8.3,10.2),ph:R(0,6),ai:i>0,laneT:R(0,6),latv:0,tr:[],pw:0});
+    ents.push({name:NAMES[i],r,s:RS0+20-2.5-Math.floor(i/2)*3.2,lat:i===0?0:((i%2)?-1:1)*1.6,v:0,fin:false,t:0,pf:i===0?1:pfs[i-1],cmdP:0,ph:R(0,6),ai:i>0,laneT:R(0,6),latv:0,tr:[],pw:0});
   }
   me=ents[0];
 }
@@ -1046,9 +1058,9 @@ function update(dt){
     {const cad=ergo.connected&&performance.now()-ergo.t<3000?ergo.cadence:0;
       if(state==='race'&&cad>=10){if(cad<60)easeLow=true;else if(cad>=65)easeLow=false;if(cad>95)easeHigh=true;else if(cad<=90)easeHigh=false}else easeLow=easeHigh=false;
       if(easeLow)easeG+=1.5*dt;else if(easeHigh)easeG-=1.5*dt;
-      else if(easeG>0&&cad>70)easeG=Math.max(0,easeG-.2*dt);else if(easeG<0&&cad>=10&&cad<85)easeG=Math.min(0,easeG+.2*dt);
+      else if(easeG>0&&cad>=65)easeG=Math.max(0,easeG-.4*dt);else if(easeG<0&&cad>=10&&cad<=90)easeG=Math.min(0,easeG+.4*dt);   // im Normalbereich langsam zurück
       easeG=clamp(easeG,-8,Math.max(0,g0*100))}      // Entlasten nie über den vorhandenen Widerstand hinaus; Zusatzwiderstand höchstens +8 %
-    const gr=g0-easeG/100;
+    const gr=g0,gdev=g0-easeG/100;   // Physik im Spiel: echte Steigung; die Trittfrequenzregelung (easeG) wirkt nur auf den Widerstand am Gerät
     const P_=state==='race'?pw.p:0;
     me.v=stepSpeed(me.v,P_,dt,surf+(wall?.01:0),clamp(gr,-.15,.25));
     if(state==='done')me.v*=Math.pow(.6,dt);
@@ -1058,16 +1070,23 @@ function update(dt){
     if(!me.fin&&me.s>=RS1){me.fin=true;me.t=tRace;state='done';$('msg').textContent='FINIS!';setTimeout(showFinish,3200)}
     me.s=Math.min(me.s,Math.min(RS1+60,TLEN-2));
     const now=performance.now();
-    if(ergo.connected&&ergo.cp&&now-ergo.lastSend>1500){const gp=clamp(gr*100,-8,15);if(ergo.lastGrade===null||Math.abs(gp-ergo.lastGrade)>.2){sendGrade(gp);ergo.lastGrade=gp}ergo.lastSend=now}
-    // Mitfahrer: bei verbundenem Ergometer dient der Regler „Simulierte Leistung" als Referenz für ihr Tempo (Ebene, 180 W = Grundtempo)
-    const flatV=P=>{let v=6;for(let k=0;k<30;k++)v=Math.cbrt(Math.max(1,P*.975-3.9*v)/.192);return v};
-    const aiScale=ergo.connected?clamp(flatV(Math.max(20,simPower))/flatV(180),.4,2):1;AISC=aiScale;
+    if(ergo.connected&&ergo.cp&&now-ergo.lastSend>1500){
+      const tgt=resTarget(gdev*100);let cur=ergo.lastLevel===null?tgt:ergo.lastLevel;
+      if(tgt>cur)cur++;else if(tgt<cur)cur--;                          // höchstens 1 Stufe je 1,5 s
+      cur=clamp(cur,RES_MIN,RES_MAX);
+      // Versatz zwischen gesendeter und vom Gerät gemeldeter Stufe lernen (z. B. meldet das Gerät Stufe−1), damit die GEMELDETE Stufe im Bereich bleibt
+      if(ergo.sentRaw!==null&&ergo.res!==null&&now-ergo.lastChange>6000){const o=clamp(ergo.sentRaw-ergo.res,-3,3);if(o!==ergo.off)ergo.off=o}
+      const raw=clamp(cur+ergo.off,1,24);
+      ergo.lastLevel=cur;
+      if(ergo.sentRaw===null||raw!==ergo.sentRaw){sendLevel(raw);ergo.sentRaw=raw;ergo.lastChange=now}
+      ergo.lastSend=now}
+    const refP=Math.max(20,simPower);   // Vorgabeleistung (Regler) als Bezug der Mitfahrer
     for(const e of ents){if(!e.ai)continue;
       if(state!=='race'&&!e.fin&&state!=='done')continue;
       const g2=tf(e.s).grade;
       // Mitfahrer mit derselben Physik wie du: konstante Leistung für ihr Zieltempo in der Ebene -> Beschleunigung aus dem Stand, Berge bremsen, Gefälle beschleunigt
-      if(e.fin)e.v+=(0-e.v)*Math.min(1,dt*.8);
-      else{const vt=Math.max(3,e.base*aiScale+Math.sin(tRace/9+e.ph)*.9);e.v=Math.min(17,stepSpeed(e.v,pOf(vt,0,80),dt,.005,clamp(g2,-.15,.25)))}
+      if(e.fin){e.cmdP=0;e.v+=(0-e.v)*Math.min(1,dt*.8)}
+      else{const P=refP*e.pf*(1+.05*Math.sin(tRace/9+e.ph));e.cmdP=P;e.v=Math.min(17,stepSpeed(e.v,P,dt,.004,clamp(g2,-.15,.25)))}
       e.s+=e.v*dt;e.laneT+=dt*.25;e.lat=Math.sin(e.laneT)*2.2;
       if(!e.fin&&e.s>=RS1){e.fin=true;e.t=tRace}
       e.s=Math.min(e.s,Math.min(RS1+58,TLEN-3));
@@ -1081,13 +1100,13 @@ function sceneToGeo(X,Z){   // Umkehrung von geo() in vienna_models.js / process
   const x=X*D[1]+Z*D[0],z=-X*D[0]+Z*D[1];return [LA0-(z+C[1])/KY,LO0+(x+C[0])/KX]}
 function logSample(pw){
   const p=me.r.g.position,ll=sceneToGeo(p.x,p.z),f=tf(me.s);
-  LOG.push({ts:new Date(),t:LOG.length+1,hr:ergo.connected&&ergo.hr?ergo.hr:'',v:me.v*3.6,w:pw.p,alt:f.y+YB,lat:ll[0],lon:ll[1],x:p.x,z:p.z,
+  LOG.push({ts:new Date(),t:LOG.length+1,hr:ergo.connected&&ergo.hr?ergo.hr:'',res:ergo.connected&&ergo.res!==null&&performance.now()-ergo.t<3000?ergo.res:'',sent:ergo.connected&&ergo.cp&&ergo.sentRaw!==null?ergo.sentRaw:'',v:me.v*3.6,w:pw.p,alt:f.y+YB,lat:ll[0],lon:ll[1],x:p.x,z:p.z,
     dist:Math.max(0,Math.min(me.s,RS1)-RS0),kj:stats.sumP/1000,kcal:KCAL(),cad:me.v>.3?pw.c:0,grade:(me.grade||0)*100})}
 function logCsv(){
   const n=(v,d)=>typeof v==='number'?v.toFixed(d):v;
   const iso=d=>{const p=(v,l=2)=>String(v).padStart(l,'0'),o=-d.getTimezoneOffset(),a=Math.abs(o);return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};   // lokale Uhrzeit
-  const rows=['uhrzeit,zeit_s,puls_bpm,geschwindigkeit_kmh,leistung_w,hoehe_m_ue_a,breite_lat,laenge_lon,szene_x_m,szene_z_m,strecke_m,arbeit_kj,energie_kcal,trittfrequenz_upm,steigung_prozent'];
-  for(const r of LOG)rows.push([iso(r.ts),r.t,r.hr,n(r.v,2),n(r.w,0),n(r.alt,1),n(r.lat,6),n(r.lon,6),n(r.x,1),n(r.z,1),n(r.dist,1),n(r.kj,2),n(r.kcal,2),n(r.cad,0),n(r.grade,2)].join(','));
+  const rows=['uhrzeit,zeit_s,puls_bpm,geschwindigkeit_kmh,leistung_w,hoehe_m_ue_a,breite_lat,laenge_lon,szene_x_m,szene_z_m,strecke_m,arbeit_kj,energie_kcal,trittfrequenz_upm,steigung_prozent,widerstand_gesendet_stufe,widerstand_geraet_stufe'];
+  for(const r of LOG)rows.push([iso(r.ts),r.t,r.hr,n(r.v,2),n(r.w,0),n(r.alt,1),n(r.lat,6),n(r.lon,6),n(r.x,1),n(r.z,1),n(r.dist,1),n(r.kj,2),n(r.kcal,2),n(r.cad,0),n(r.grade,2),r.sent,r.res].join(','));
   return rows.join('\n')+'\n'}
 function downloadLog(){
   if(!LOG.length){$('msg').textContent='Noch keine Daten – Log füllt sich ab dem Start im Sekundentakt';setTimeout(()=>{if(state!=='countdown')$('msg').textContent=''},2500);return}
@@ -1095,16 +1114,16 @@ function downloadLog(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+logCsv()],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 /* Rangliste: alle Fahrer nach Strecke, mit Leistung (KI: aus Tempo und Steigung geschätzt), FTP (du: 200 W; KI: Leistung ihres Grundtempos in der Ebene)
    sowie Zeit- und Streckenabstand zu dir (+ = vor dir, − = hinter dir). Die Zeit kommt aus den Spuren [Rennzeit, Strecke] jedes Fahrers. */
-let AISC=1;const ME_FTP=200,pOf=(v,g,m=MASS)=>(.192*v*v*v+m*.04905*v+m*9.81*g*v)/.975;
+const pOf=(v,g,m=MASS)=>(.192*v*v*v+m*.04905*v+m*9.81*g*v)/.975;
 function tAtS(tr,s){if(!tr.length)return 0;if(s<=tr[0][1])return tr[0][0];if(s>=tr[tr.length-1][1])return tr[tr.length-1][0];
   let lo=0,hi=tr.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(tr[m][1]<s)lo=m;else hi=m}
   const a=tr[lo],b=tr[hi];return a[0]+(b[0]-a[0])*(s-a[1])/((b[1]-a[1])||1)}
 function orderUpdate(pw,dt){
   if(state==='race'){for(const e of ents){const l=e.tr[e.tr.length-1];if(!l||tRace-l[0]>=.5)e.tr.push([tRace,e.s]);
-    const p=e===me?pw.p:Math.max(0,pOf(e.v,tf(e.s).grade));e.pw+=(p-e.pw)*Math.min(1,dt*.5)}}
+    const p=e===me?pw.p:e.cmdP;e.pw+=(p-e.pw)*Math.min(1,dt*.5)}}
   const rows=rankOf().map((e,i)=>{
     const gap=e.s-me.s;let t=0;if(e!==me)t=gap>=0?tRace-tAtS(e.tr,me.s):-(tRace-tAtS(me.tr,e.s));
-    const ftp=e===me?ME_FTP:pOf(e.base*AISC,0,80),m=Math.abs(gap),col='#'+COLS[ents.indexOf(e)].toString(16).padStart(6,'0'),sg=v=>v>0?'+':v<0?'−':'';
+    const ftp=e===me?simPower:Math.max(20,simPower)*e.pf,m=Math.abs(gap),col='#'+COLS[ents.indexOf(e)].toString(16).padStart(6,'0'),sg=v=>v>0?'+':v<0?'−':'';
     return `<tr${e===me?' class="me"':''}><td>${i+1} <i style="background:${col}"></i>${e.name}</td><td>${Math.round(e.pw)}</td><td>${Math.round(ftp)}</td>`+
       (e===me?'<td>–</td><td>–</td>':`<td>${sg(t)}${Math.abs(t).toFixed(1).replace('.',',')} s</td><td>${sg(gap)}${m>=1000?(m/1000).toFixed(2).replace('.',',')+' km':Math.round(m)+' m'}</td>`)+'</tr>'}).join('');
   $('vOrder').tBodies[0].innerHTML=rows}
@@ -1190,6 +1209,9 @@ function updateHud(dt,pw){
   const gr=(me.grade||0)*100;
   $('vSpeed').textContent=Math.round(me.v*3.6);$('vPower').textContent=Math.round(state==='race'?pw.p:0);$('vCad').textContent=Math.round(me.v>.3?pw.c:0);
   $('vKcal').textContent=Math.round(KCAL());
+  {const on=ergo.connected&&ergo.cp;$('resBox').classList.toggle('hidden',!on);
+   if(on){const g=ergo.res!==null&&performance.now()-ergo.t<3000?Math.round(ergo.res):null;      // Gerätewert, sonst gesendeter Sollwert in Klammern
+     $('vRes').textContent=g!==null?g:(ergo.lastLevel!==null?`(${ergo.lastLevel})`:'–');$('vRes').title=`Widerstandsstufe vom Gerät gemeldet; in Klammern: gesendeter Sollwert (Bereich ${RES_MIN}–${RES_MAX})`}}
   $('logN').textContent=LOG.length;
   $('vGrade').textContent=(gr>=0?'':'−')+Math.abs(gr).toFixed(1).replace('.',',')+'%';
   if(ergo.connected&&ergo.hr){$('hrBox').classList.remove('hidden');$('vHr').textContent=ergo.hr}
@@ -1227,6 +1249,9 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const k=e.key;
   if(k==='ArrowLeft'||k==='a'||k==='A')KEY.left=false;
   if(k==='ArrowRight'||k==='d'||k==='D')KEY.right=false});
+$('resMin').value=RES_MIN;$('resMax').value=RES_MAX;
+const resChange=()=>{let a=Math.round(+$('resMin').value),b=Math.round(+$('resMax').value);a=clamp(a||1,1,24);b=clamp(b||24,1,24);if(a>b)b=a;RES_MIN=a;RES_MAX=b;$('resMin').value=a;$('resMax').value=b;ergo.lastLevel=null;ergo.sentRaw=null;try{localStorage.setItem('donauinsel.res',JSON.stringify({v:2,min:a,max:b}))}catch(x){}};
+$('resMin').addEventListener('change',resChange);$('resMax').addEventListener('change',resChange);
 $('massIn').value=MASS;$('massIn').addEventListener('change',e=>{let v=Math.round(+e.target.value);if(!(v>=40))v=40;if(v>200)v=200;MASS=v;e.target.value=v;try{localStorage.setItem('donauinsel.mass',v)}catch(x){}});
 $('simSlider').addEventListener('input',e=>{simPower=+e.target.value});
 $('gradeSlider').addEventListener('input',e=>{extraGrade=+e.target.value});
