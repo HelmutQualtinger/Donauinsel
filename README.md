@@ -32,7 +32,7 @@ Ab dem Start wird jede Sekunde ein Datensatz geschrieben: Uhrzeit, Zeit, Puls, G
 - ←/→ bzw. A/D lenken · P Pause · R Neustart · N Nacht · M Musik · F Show
 - **V** schaltet durch 5 Zoomstufen der Verfolgerkamera (von bodennah bis 500 m Höhe, 30° hinter dem Fahrer); „Frei" (Zoom 3–5000 m) im Ansicht-Panel, Klick auf Gelände fliegt dorthin.
 - Panels sind verschiebbar und minimierbar. Die Kamera schwenkt leicht hin und her (abschaltbar), FPS-Anzeige und Auto-Qualität (adaptive Auflösung) im Ansicht-Panel.
-- URL-Parameter: `?auto` startet ohne Menü · `&z=0.3` bei 30 % der Strecke · `&w=250` Simulationsleistung · `&free` freie Kamera · `&night` Nachtmodus (`&night=0` oder `&day` = Tag) · `&view=1`…`5` Verfolger-Zoomstufe, `&view=free` freie Kamera · `&lang=de|en|it|ru|ua|la|grc` Sprache · `&stage=…` Etappe.
+- URL-Parameter: `?auto` startet ohne Menü · `&z=0.3` bei 30 % der Strecke · `&w=250` Simulationsleistung · `&free` freie Kamera · `&night` Nachtmodus (`&night=0` oder `&day` = Tag) · `&view=1`…`5` Verfolger-Zoomstufe, `&view=free` freie Kamera · `&lang=de|en|it|ru|ua|la|grc` Sprache · `&stage=…` Etappe · `&place=Kolosseum` (Teil des Ortsnamens) setzt die freie Kamera direkt an einen Ort, optional `&pv=Azimut,Neigung,Abstand`.
 
 ## Nacht und Shows
 Nachtmodus mit Sternkatalog, Mond (Ephemeride), Fahrradlichtern (Scheinwerfer, Rücklicht) und dunklem Fluss. Nur nachts und nur in der Nähe (< 5 km): Feuerwerk am Donauturm und Lasershow an der Nordbrücke, beide spiegeln sich im Wasser. Musik: Donauwalzer (U.S. Marine Band, gemeinfrei).

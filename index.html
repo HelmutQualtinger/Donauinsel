@@ -210,7 +210,7 @@
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
 <script src="i18n.js?v=7"></script>
-<script src="vienna_models.js?v=4"></script>
+<script src="vienna_models.js?v=5"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -527,10 +527,16 @@ function buildBridges(){
   const xy=DT.brXY,off=DT.brOff,W=DT.brW,GRP=DT.brGrp,NBR=W.length;
   const sh=new THREE.Shape();sh.moveTo(-18,0);sh.lineTo(18,0);sh.lineTo(18,20);sh.lineTo(-18,20);sh.closePath();
   const hole=new THREE.Path();hole.moveTo(-14,0);hole.lineTo(-14,6);hole.absarc(0,6,14,Math.PI,0,true);hole.lineTo(14,0);hole.lineTo(-14,0);sh.holes.push(hole);
-  const sg=new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:20});sg.translate(0,0,-.5);
+  const sg0=new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:20});sg0.translate(0,0,-.5);
+  /* Archivolte: vorspringender Bogenring + Gesimsband unter der Fahrbahn + Sockelband, dazu Pfeilervorlagen (Streben) */
+  const ring=new THREE.Shape();ring.moveTo(-15.4,0);ring.lineTo(-15.4,6);ring.absarc(0,6,15.4,Math.PI,0,true);ring.lineTo(15.4,0);ring.lineTo(14,0);ring.lineTo(14,6);ring.absarc(0,6,14,0,Math.PI,false);ring.lineTo(-14,0);ring.closePath();
+  const rg=new THREE.ExtrudeGeometry(ring,{depth:1.25,bevelEnabled:false,curveSegments:20});rg.translate(0,0,-.625);
+  const bandG=new THREE.BoxGeometry(36.6,.9,1.3);bandG.translate(0,18.6,0);
+  const footG=new THREE.BoxGeometry(37,1.2,1.3);footG.translate(0,.6,0);
+  const sg=mergeGeo([sg0,rg,bandG,footG]);
   const bm=mat(tx(TEX.stone,.125,.125));
   const topM={0:mat(tx(TEX.asphalt,1,1)),1:new THREE.MeshStandardMaterial({color:0x6a625a,roughness:1,side:THREE.DoubleSide}),2:new THREE.MeshStandardMaterial({color:0xc8b88f,roughness:1,side:THREE.DoubleSide})};
-  const bays=[];
+  const bays=[],lampC=new Map();
   const topG={0:{p:[],u:[],i:[]},1:{p:[],u:[],i:[]},2:{p:[],u:[],i:[]}},stG={p:[],u:[],i:[]};
   for(let k=0;k<NBR;k++){
     const a=off[k],e=off[k+1],n=e-a;if(n<2)continue;
@@ -558,6 +564,7 @@ function buildBridges(){
       for(let i=0;i<n-1;i++){const q=s0+i*2;S.i.push(q,q+1,q+2,q+1,q+3,q+2)}};
     for(const sgn of[-1,1]){wall(sgn*hw,-2.0,sgn*hw,.95);wall(sgn*hw,.95,sgn*(hw-.55),.95);wall(sgn*(hw-.55),.95,sgn*(hw-.55),0)}
     wall(-hw,-2.0,hw,-2.0);
+    for(const sgn of[-1,1]){wall(sgn*hw,-.55,sgn*(hw+.4),-.55);wall(sgn*(hw+.4),-.55,sgn*(hw+.4),.15);wall(sgn*(hw+.4),.15,sgn*hw,.15);wall(sgn*(hw-.55),.95,sgn*(hw-.55),1.12);wall(sgn*(hw-.55),1.12,sgn*hw,1.12)}   // Gesims + Brüstungsabdeckung
     const pt=(d)=>{let i=1;while(i<n-1&&cum[i]<d)i++;const t=(d-cum[i-1])/Math.max(1e-6,cum[i]-cum[i-1]);return[px[i-1]+(px[i]-px[i-1])*t,pz[i-1]+(pz[i]-pz[i-1])*t,deck[i-1]+(deck[i]-deck[i-1])*t,tx_[i],tz_[i]]};
     let bestPh=0,bestC=1e9;
     for(let ph=0;ph<36;ph+=3){let c=0;for(let d=ph+18;d<L;d+=36){const p=pt(Math.min(d,L));if(distTrack(p[0],p[1])<hw+3)c++}if(c<bestC){bestC=c;bestPh=ph}}
@@ -573,12 +580,18 @@ function buildBridges(){
       bayRecs.push({x:p[0],z:p[1],tx:p[3],tz:p[4],zs,kk,bottom});
       _o.position.set(p[0],bottom,p[1]);_o.rotation.set(0,ang,0);_o.scale.set(1,Hh/20,Math.max(5,w*.8));_o.updateMatrix();bays.push(_o.matrix.clone());
     }
+    for(let d=24,li=0;d<L-10;d+=36,li++){const p=pt(d),sgn=li%2?1:-1,lx=p[0]-p[4]*sgn*(hw-.3),lz=p[1]+p[3]*sgn*(hw-.3);   // Laternen abwechselnd links/rechts
+      const kz=Math.floor((lz-GZ0)/(STEP*CHROWS));let c=lampC.get(kz);if(!c)lampC.set(kz,c={m:[],z:lz});c.m.push(MX(lx,p[2]+.95,lz))}
     const mid=pt(L/2);bridgeInfo.push({x:mid[0],z:mid[1],y:mid[2],L,w,grp,name:SC.bridgeNames[k]||''});
   }
   for(const g of[0,1,2]){const G=topG[g];if(!G.i.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(G.u,2));geo.setIndex(G.i);geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,topM[g]);m.receiveShadow=true;add(m)}
   if(stG.i.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(stG.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(stG.u,2));geo.setIndex(stG.i);geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,mat(TEX.stone));m.castShadow=m.receiveShadow=true;add(m)}
+  {const pole=new THREE.CylinderGeometry(.07,.11,3.6,6);pole.translate(0,1.8,0);const arm=new THREE.CylinderGeometry(.04,.04,.7,4);arm.rotateZ(Math.PI/2);arm.translate(0,3.55,0);
+    const lan=new THREE.BoxGeometry(.32,.45,.32);lan.translate(0,3.3,0);const base=new THREE.CylinderGeometry(.2,.26,.5,8);base.translate(0,.25,0);
+    const lm=new THREE.MeshStandardMaterial({color:0x2a2520,roughness:.5,metalness:.6}),gm=new THREE.MeshStandardMaterial({color:0xffe2a0,emissive:0xffc060,emissiveIntensity:.9,roughness:.4});
+    for(const c of lampC.values()){instChunk(mergeGeo([pole,arm,base]),lm,c.m,null,c.z);instChunk(lan,gm,c.m,null,c.z,false)}}
   if(bays.length){const im=new THREE.InstancedMesh(sg,bm,bays.length);bays.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.frustumCulled=false;add(im)}
 }
 /* Entwicklung: prüft die Strecke auf Brücken-Durchfahrten (lichte Höhe unter Fahrbahn, Pfeiler auf der Strecke) */
@@ -591,15 +604,43 @@ window.routeCheck=function(step=1.5){
       if(Math.abs(u)<=18&&Math.abs(v)<=b.zs/2+.3){const open=Math.abs(u)<=12.5?b.kk*(6+Math.sqrt(Math.max(0,196-u*u)))-(f.y-b.bottom):-1;if(open<3.2)piers.push([Math.round(s),+u.toFixed(1),+open.toFixed(1)])}}}
   return {minClear:+minClear.toFixed(2),minAt:Math.round(minAt),lowN:low.length,low:low.slice(0,12),piersN:piers.length,piers:piers.slice(0,12)};
 };
-/* ---------- Bäume (Pinien & Steineichen) ---------- */
+/* ---------- Bäume (Pinien, Steineichen, Zypressen, Büsche) ---------- */
+/* mergeGeo: Geometrien nicht-indiziert zu einer zusammenführen (Position, Normale, UV, Vertexfarbe) */
+function mergeGeo(list){
+  const P=[],N=[],U=[],C=[];
+  for(const g0 of list){const g=g0.index?g0.toNonIndexed():g0,n=g.attributes.position.count;
+    P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);
+    if(g.attributes.uv)U.push(...g.attributes.uv.array);else for(let i=0;i<n*2;i++)U.push(0);
+    if(g.attributes.color)C.push(...g.attributes.color.array);else for(let i=0;i<n*3;i++)C.push(1)}
+  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(P,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+  o.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));o.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return o}
+/* Laubklumpen: gestörte Ikosaeder (Jitter je Position → gleiche Ecken bleiben verbunden), Vertexfarbe dunkler unten/innen */
+function blobGeo(rx,ry,rz,x,y,z,detail,jit,dark=.62){
+  const g=new THREE.IcosahedronGeometry(1,detail),pa=g.attributes.position;
+  for(let i=0;i<pa.count;i++){const px=pa.getX(i),py=pa.getY(i),pz=pa.getZ(i);
+    const h=Math.sin(px*12.9898+py*78.233+pz*37.719+x*3.1+z*1.7)*43758.5453,f=1+jit*((h-Math.floor(h))-.5)*2;
+    pa.setXYZ(i,px*f*rx,py*f*ry,pz*f*rz)}
+  g.computeVertexNormals();const col=[];
+  for(let i=0;i<pa.count;i++){const t=(pa.getY(i)/ry+1)/2;const c=dark+(1-dark)*Math.min(1,Math.max(0,t));col.push(c,c,c)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.translate(x,y,z);return g}
+function limbGeo(x0,y0,z0,x1,y1,z1,r0,r1){   // Ast: dünner Zylinder zwischen zwei Punkten
+  const d=new THREE.Vector3(x1-x0,y1-y0,z1-z0),l=d.length(),g=new THREE.CylinderGeometry(r1,r0,l,4);g.translate(0,l/2,0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));g.translate(x0,y0,z0);return g}
 function buildTrees(){
-  const trunkG=new THREE.CylinderGeometry(.4,.7,9,5);trunkG.translate(0,4.5,0);
-  const crownG=new THREE.SphereGeometry(1,7,4);crownG.scale(6.5,2.5,6.5);crownG.translate(0,10.4,0);
-  const trunk2=new THREE.CylinderGeometry(.35,.55,3.5,5);trunk2.translate(0,1.75,0);
-  const crown2=new THREE.SphereGeometry(1,7,5);crown2.scale(4.2,3.6,4.2);crown2.translate(0,5.6,0);
-  const cypG=new THREE.CylinderGeometry(.15,1.4,13,6);cypG.translate(0,6.5,0);
+  /* Pinie: schräger, gegabelter Stamm mit Ästen, Schirmkrone aus 5 Klumpen */
+  const trunkG=mergeGeo([limbGeo(0,0,0,.5,6.5,.2,.75,.42),limbGeo(.5,6.5,.2,-2.6,9.6,1.2,.38,.2),limbGeo(.5,6.5,.2,2.9,9.8,-1.4,.34,.18),limbGeo(.5,6.5,.2,.4,10.4,.6,.3,.16)]);
+  const crownG=mergeGeo([blobGeo(5.2,1.9,5.2,.3,10.9,.2,1,.16),blobGeo(3.4,1.5,3.4,-3.4,9.9,1.4,0,.2),blobGeo(3.2,1.4,3.2,3.6,10.2,-1.3,0,.2),
+    blobGeo(3,1.3,3,.8,9.5,-3.6,0,.2),blobGeo(2.8,1.2,2.8,-.6,9.6,3.7,0,.2)]);
+  /* Steineiche: kurzer dicker Stamm, runde Krone aus 4 Klumpen */
+  const trunk2=mergeGeo([limbGeo(0,0,0,.1,3.4,0,.6,.38),limbGeo(.1,3.2,0,-1.5,5,.4,.25,.14),limbGeo(.1,3.2,0,1.4,5.2,-.3,.24,.14)]);
+  const crown2=mergeGeo([blobGeo(3.6,3,3.6,0,6.3,0,1,.14),blobGeo(2.5,2.2,2.5,-2.2,5.2,.8,0,.2),blobGeo(2.4,2.1,2.4,2.1,5.5,-.7,0,.2),blobGeo(2.2,1.9,2.2,.2,8,.4,0,.2)]);
+  /* Zypresse: schlanke, spitz zulaufende Säule (gestapelte Kegel) mit Vertexfarbe */
+  const cypG=(()=>{const parts=[];for(let k=0;k<4;k++){const y=k*3.1,r=1.45-k*.28,c=new THREE.ConeGeometry(r,4.6,6,1);c.translate(0,y+2.8,0);parts.push(c)}
+    const m=mergeGeo(parts),pa=m.attributes.position,col=[];for(let i=0;i<pa.count;i++){const t=Math.min(1,pa.getY(i)/13),c=.55+.45*t;col.push(c,c,c)}
+    m.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return m})();
+  const bushG=mergeGeo([blobGeo(1.1,.8,1.1,0,.7,0,0,.25,.7),blobGeo(.8,.65,.8,.9,.55,.4,0,.25,.7)]);
   const chunks=new Map();const cz0=STEP*CHROWS;
-  const get=(z)=>{const k=Math.floor((z-GZ0)/cz0);let c=chunks.get(k);if(!c)chunks.set(k,c={pine:[],pcol:[],oak:[],ocol:[],cyp:[],z:GZ0+(k+.5)*cz0});return c};
+  const get=(z)=>{const k=Math.floor((z-GZ0)/cz0);let c=chunks.get(k);if(!c)chunks.set(k,c={pine:[],pcol:[],oak:[],ocol:[],cyp:[],bush:[],bcol:[],z:GZ0+(k+.5)*cz0});return c};
   const pc=[0x3b5a2a,0x46662f,0x35502a,0x4d6b34],oc=[0x3f5f2f,0x4a6a33,0x536f36,0x6a7a3a];
   const put=(x,z,kind)=>{
     const c0=clsAt(x,z);if(c0===2||c0===255||c0===9)return;if(distTrack(x,z)<5.5)return;
@@ -609,17 +650,52 @@ function buildTrees(){
   };
   for(let i=0;i<DT.trees.length;i+=2)put(DT.trees[i],DT.trees[i+1],rng()<.45?0:1);
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){if(CLS[j*NX+i]!==1)continue;
-    const n=rng()<.8?1:0;for(let k=0;k<n;k++){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;put(x,z,rng()<.4?0:1)}}
+    const n=rng()<.8?1:0;for(let k=0;k<n;k++){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;put(x,z,rng()<.4?0:1)}
+    if(rng()<.45){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;if(distTrack(x,z)>4&&clsAt(x,z)===1){const c=get(z),sc=R(.8,1.8);c.bush.push(MX(x,hAt(x,z),z,sc,sc*R(.8,1.2),sc,R(0,6)));c.bcol.push(new THREE.Color(oc[(rng()*4)|0]))}}}
   for(let s=20;s<TLEN;s+=16){if(Math.sin(s/520)<-.15)continue;
     for(const o of[-6.8,6.8]){const f=tf(s);const x=f.x+o*f.rx,z=f.z+o*f.rz;if(clsAt(x,z)===2)continue;const c=get(z);c.cyp.push(MX(x,hAt(x,z),z,R(.9,1.15),R(.9,1.25),R(.9,1.1)))}}
-  const tm=mat(null,{color:0x5b4030}),cm=mat(null,{color:0xffffff,roughness:1}),cym=mat(null,{color:0x27411f,roughness:1});
+  const tm=mat(null,{color:0x5b4030}),cm=mat(null,{color:0xffffff,roughness:1,vertexColors:true}),cym=mat(null,{color:0x2f4f24,roughness:1,vertexColors:true});
   for(const c of chunks.values()){
     if(c.pine.length){instChunk(trunkG,tm,c.pine,null,c.z);instChunk(crownG,cm,c.pine,c.pcol,c.z)}
     if(c.oak.length){instChunk(trunk2,tm,c.oak,null,c.z);instChunk(crown2,cm,c.oak,c.ocol,c.z)}
     if(c.cyp.length)instChunk(cypG,cym,c.cyp,null,c.z);
+    if(c.bush.length)instChunk(bushG,cm,c.bush,c.bcol,c.z,false);
   }
 }
 /* ---------- Triumphbögen, Banner, römische Ruinen ---------- */
+/* Gemeinsame Bauteile: Kapitell/Basis, Zinnen, Pferd, Quadriga, Reiterstandbild */
+function capital(g,x,y,z,w,m){   // Kapitell (Abakus + Echinus) und Basis einer Säule mit Radius ≈ w/2
+  const ab=new THREE.Mesh(new THREE.BoxGeometry(w*1.45,w*.22,w*1.45),m);ab.position.set(x,y+w*.11,z);ab.castShadow=true;g.add(ab);
+  const ec=new THREE.Mesh(new THREE.CylinderGeometry(w*.62,w*.46,w*.3,14),m);ec.position.set(x,y-w*.15,z);ec.castShadow=true;g.add(ec);return ab}
+function colBase(g,x,y,z,w,m){const b=new THREE.Mesh(new THREE.CylinderGeometry(w*.64,w*.7,w*.3,14),m);b.position.set(x,y+w*.15,z);g.add(b);return b}
+function merlons(g,r,y,n,w,h,d,m,arc=Math.PI*2,rotY=0){   // Zinnenkranz auf Kreis (Mesh-Gruppe)
+  const geo=new THREE.BoxGeometry(w,h,d),im=new THREE.InstancedMesh(geo,m,n);const o=new THREE.Object3D();
+  for(let i=0;i<n;i++){const a=rotY+i/n*arc;o.position.set(Math.sin(a)*r,y+h/2,Math.cos(a)*r);o.rotation.set(0,a,0);o.updateMatrix();im.setMatrixAt(i,o.matrix)}
+  im.castShadow=true;g.add(im);return im}
+function horseGeo(){   // stilisiertes Pferd (Rumpf, Hals, Kopf, Beine), +Z = vorn, Höhe ≈ 2,3
+  const parts=[],b=THREE.CapsuleGeometry?new THREE.CapsuleGeometry(.32,1.1,3,8):new THREE.CylinderGeometry(.32,.32,1.4,8);
+  b.rotateX(Math.PI/2);b.translate(0,1.15,0);parts.push(b);
+  const neck=new THREE.CylinderGeometry(.15,.26,.95,6);neck.rotateX(-.7);neck.translate(0,1.75,.8);parts.push(neck);
+  const head=new THREE.BoxGeometry(.2,.22,.55);head.rotateX(.35);head.translate(0,2.15,1.2);parts.push(head);
+  for(const [lx,lz] of[[-.17,.55],[.17,.55],[-.17,-.55],[.17,-.55]]){const l=new THREE.CylinderGeometry(.06,.09,1.0,5);l.translate(lx,.5,lz);parts.push(l)}
+  const tail=new THREE.CylinderGeometry(.03,.12,.8,5);tail.rotateX(.6);tail.translate(0,1.15,-.95);parts.push(tail);
+  return mergeGeo(parts)}
+let _horseG=null;
+function quadriga(m,k=1){   // Gespann: 4 Pferde nebeneinander + Wagen + Lenkerin
+  const g=new THREE.Group();_horseG=_horseG||horseGeo();
+  for(let i=0;i<4;i++){const h=new THREE.Mesh(_horseG,m);h.position.set((i-1.5)*.62,0,0);h.rotation.y=(i-1.5)*.05;h.castShadow=true;g.add(h)}
+  const car=new THREE.Mesh(new THREE.BoxGeometry(2.1,.8,1.3),m);car.position.set(0,1.0,-2.2);g.add(car);
+  const wh=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.12,10),m);wh.rotation.z=Math.PI/2;for(const sx of[-1,1]){const w=wh.clone();w.position.set(sx*1.1,.6,-2.2);g.add(w)}
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.2,4),m);pole.rotation.x=Math.PI/2;pole.position.set(0,1.1,-1.1);g.add(pole);
+  const fig=new THREE.Mesh(new THREE.CylinderGeometry(.18,.3,1.8,6),m);fig.position.set(0,2.0,-2.2);g.add(fig);
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),m);hd.position.set(0,3.05,-2.2);g.add(hd);
+  const wg=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,.8),m);wg.position.set(0,2.7,-2.4);wg.rotation.z=.2;g.add(wg);
+  g.scale.setScalar(k);return g}
+function rider(m,k=1){const g=new THREE.Group();_horseG=_horseG||horseGeo();const h=new THREE.Mesh(_horseG,m);h.castShadow=true;g.add(h);
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.2,.28,.9,6),m);t.position.set(0,2.0,-.05);g.add(t);
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),m);hd.position.set(0,2.7,-.05);g.add(hd);
+  const ar=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.0,4),m);ar.rotation.z=1.1;ar.position.set(.4,2.3,.1);g.add(ar);
+  g.scale.setScalar(k);return g}
 let archS=[];
 function arch(s,text,big){
   const g=new THREE.Group();const f=tf(s);g.position.set(f.x,f.y,f.z);g.rotation.y=Math.atan2(f.tx,f.tz);
@@ -629,9 +705,19 @@ function arch(s,text,big){
   for(const sg of[-1,1]){
     part(8*sc,16*sc+3,7,sg*(half+4*sc),8*sc-1.5,0);
     part(8.6*sc,1,7.6,sg*(half+4*sc),16*sc+.5,0);
-    for(const k of[-1,1]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.7,.8,12*sc,14),mat(TEX.col));c.position.set(sg*(half+4*sc)+k*2.3*sc,6.5*sc+.5,3.9);c.castShadow=true;g.add(c)}
+    for(const k of[-1,1]){const cx=sg*(half+4*sc)+k*2.3*sc,c=new THREE.Mesh(new THREE.CylinderGeometry(.7,.8,12*sc,14),mat(TEX.col));c.position.set(cx,6.5*sc+.5,3.9);c.castShadow=true;g.add(c);capital(g,cx,12.5*sc+.5,3.9,1.5,st);colBase(g,cx,.5,3.9,1.5,st);
+      const c2=c.clone();c2.position.z=-3.9;g.add(c2);capital(g,cx,12.5*sc+.5,-3.9,1.5,st);colBase(g,cx,.5,-3.9,1.5,st)}
   }
   part(2*(half+8*sc),4*sc,7,0,16*sc+2*sc,0);
+  {const R=half,y0=16*sc-R;   // Zwickelfüllung über dem Rundbogen + Archivolte + Schlussstein + Kassettengewölbe
+    const sp=new THREE.Shape();sp.moveTo(-R,0);sp.lineTo(-R,R);sp.lineTo(R,R);sp.lineTo(R,0);sp.absarc(0,0,R,0,Math.PI,false);
+    const sm=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:7,bevelEnabled:false,curveSegments:24}),st);sm.position.set(0,y0,-3.5);sm.castShadow=true;g.add(sm);
+    const rs=new THREE.Shape();rs.absarc(0,0,R+1.1,0,Math.PI,false);rs.lineTo(-R,0);rs.absarc(0,0,R,Math.PI,0,true);rs.closePath();
+    const rm=new THREE.Mesh(new THREE.ExtrudeGeometry(rs,{depth:7.6,bevelEnabled:false,curveSegments:24}),st);rm.position.set(0,y0,-3.8);rm.castShadow=true;g.add(rm);
+    part(1.6,2.4,7.9,0,y0+R+.6,0);
+    const vault=new THREE.Mesh(new THREE.CylinderGeometry(R-.1,R-.1,7,28,1,true,Math.PI/2,Math.PI),mat(tx(TEX.stone,3,1),{side:THREE.BackSide}));vault.rotation.x=Math.PI/2;vault.position.set(0,y0,0);g.add(vault);
+    for(const sg of[-1,1]){   // Reliefplatten (Siegesszenen) in den Zwickeln
+      const pl=new THREE.Mesh(new THREE.PlaneGeometry(3.4*sc,3.4*sc),mat(TEX.relief));pl.position.set(sg*(R*.62),y0+R+.4*sc,3.55);g.add(pl);const pl2=pl.clone();pl2.position.z=-3.55;pl2.rotation.y=Math.PI;g.add(pl2)}}
   const atticY=16*sc+4*sc+2.6*sc;
   part(2*(half+8*sc)-2,5.2*sc,6,0,atticY,0);
   const im=new THREE.MeshStandardMaterial({map:textTex(text,512,64,34),roughness:.9});
@@ -639,7 +725,7 @@ function arch(s,text,big){
   part(2*(half+8*sc)+1,1,7.6,0,atticY+2.9*sc,0);
   const gold=mat(null,{color:0xe3b95b,metalness:.55,roughness:.4});
   part(4,1.4,2.4,0,atticY+4*sc,0,gold);
-  for(let k=-1.5;k<=1.5;k++){const h=new THREE.Mesh(new THREE.CylinderGeometry(.2,.35,2.2,6),gold);h.position.set(k*1.1,atticY+4.2*sc,2.2);h.rotation.x=.5;g.add(h)}
+  {const q=quadriga(gold,1.5*sc);q.position.set(0,atticY+3.4*sc,0);g.add(q)}
   const bm=new THREE.MeshStandardMaterial({map:TEX.banner});
   for(const sg of[-1,1]){const b=new THREE.Mesh(twoSidedPlane(2.6,6,0,0,0),bm);b.position.set(sg*(half-1.4),15*sc-3.2,0);g.add(b)}
   add(g);
@@ -675,15 +761,19 @@ function buildRuins(){
     if(!ok)continue;const y=hAt(x,z),kind=i%3;
     if(kind===0){
       for(let k=0;k<6;k++){const h=k===2||k===5?R(4,6):10.5;const lz=z+(k-2.5)*5.2;
-        cyl(.85,1.0,h,colMat,x,y+h/2,lz,14);if(h>10)box(2.4,.8,2.4,stoneMat,x,y+h+.4,lz);box(2.6,.7,2.6,stoneMat,x,y+.35,lz)}
+        cyl(.85,1.0,h,colMat,x,y+h/2,lz,14);if(h>10){const gg=new THREE.Group();gg.position.set(x,y+h,lz);capital(gg,0,0,0,1.7,stoneMat);add(gg)}
+        else{for(let q=0;q<2;q++){const dr=new THREE.Mesh(new THREE.CylinderGeometry(.85,.9,1.5,12),colMat);dr.rotation.z=Math.PI/2;dr.rotation.y=R(0,3);dr.position.set(x+R(1.6,4),y+.8,lz+R(-1.5,1.5));dr.castShadow=true;add(dr)}}   // gebrochene Säule mit Trommeln am Boden
+        box(2.6,.7,2.6,stoneMat,x,y+.35,lz)}
       box(2.2,1.6,28,stoneMat,x,y+11.9,z);
+      for(let k=0;k<6;k++)if(k!==2&&k!==5)box(1.4,.5,1.4,stoneMat,x,y+.95,z+(k-2.5)*5.2);
     }else if(kind===1){
       const ob=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.9,28,4),mat(TEX.stone,{color:0xc9855a}));ob.rotation.y=Math.PI/4;ob.position.set(x,y+15.5,z);ob.castShadow=true;add(ob);
       const tip=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.4,4),mat(null,{color:0xe3b95b,metalness:.5,roughness:.4}));tip.rotation.y=Math.PI/4;tip.position.set(x,y+29.2,z);add(tip);
       box(5,3,5,stoneMat,x,y+1.5,z);
     }else{
       cyl(2.3,2.5,34,mat(tx(TEX.relief,1,6)),x,y+20,z,24);box(7,3,7,stoneMat,x,y+1.5,z);cyl(3.3,2.6,1.2,stoneMat,x,y+37.6,z,24);
-      cyl(.5,.8,4,mat(null,{color:0xe3b95b,metalness:.4,roughness:.5}),x,y+40.2,z,8);
+      const gm=mat(null,{color:0xe3b95b,metalness:.4,roughness:.5});cyl(.5,.8,4,gm,x,y+40.2,z,8);
+      cyl(3.6,3.6,.5,stoneMat,x,y+37.2,z,24);cyl(.9,.9,3,gm,x,y+43.6,z,6);   // Balkon + Statue
     }
   }
 }
@@ -711,7 +801,15 @@ function buildLandmarks(){
     const outer=new THREE.Mesh(new THREE.CylinderGeometry(55,55,48,96,1,true,0,th),am);outer.position.y=24;outer.castShadow=outer.receiveShadow=true;g.add(outer);
     const am2=mat(arcadeTex(2,false));am2.map.repeat.set(9,1);
     const inner=new THREE.Mesh(new THREE.CylinderGeometry(42,42,30,80,1,true,0,Math.PI*2),am2);inner.position.y=15;inner.castShadow=true;g.add(inner);
-    const floor=new THREE.Mesh(new THREE.CircleGeometry(40,48),mat(TEX.sand));floor.rotation.x=-Math.PI/2;floor.position.y=.2;g.add(floor);
+    const ledge=mat(null,{color:0xc9b88f,roughness:.9});
+    for(const hy of[13.6,27.4,41]){const bd=new THREE.Mesh(new THREE.CylinderGeometry(55.9,55.9,1,96,1,true,0,th),ledge);bd.position.y=hy;bd.castShadow=true;g.add(bd)}   // Gesimse zwischen den Arkadengeschossen
+    const top=new THREE.Mesh(new THREE.CylinderGeometry(56.2,56.2,1.4,96,1,true,0,th),ledge);top.position.y=48.4;g.add(top);
+    const pts=[new THREE.Vector2(21,.2),new THREE.Vector2(21,2.6)];   // Cavea: gestufte Sitzränge von der Arena bis zur Innenmauer
+    for(let k=0;k<14;k++){const r=21+(k+1)*1.46,y=2.6+k*1.85;pts.push(new THREE.Vector2(r-1.46,y+1.85),new THREE.Vector2(r,y+1.85))}
+    pts.push(new THREE.Vector2(42,30));const cav=new THREE.Mesh(new THREE.LatheGeometry(pts,80),mat(tx(TEX.stone,12,2),{color:0xd9ccaa}));cav.receiveShadow=true;g.add(cav);
+    for(let k=0;k<4;k++){const v=new THREE.Mesh(new THREE.TorusGeometry(31+k*3,.18,4,80).rotateX(Math.PI/2),ledge);v.position.y=7+k*7;g.add(v)}
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(21,48),mat(TEX.sand));floor.rotation.x=-Math.PI/2;floor.position.y=.2;g.add(floor);
+    for(let k=0;k<3;k++){const wl=new THREE.Mesh(new THREE.BoxGeometry(30-k*8,.7,1.2),mat(TEX.stone));wl.position.set(0,.55,(k-1)*5);g.add(wl)}   // Mauern des Hypogeums
     g.rotation.y=Math.atan2(s.f.tx,s.f.tz);add(g);
   }
   if(s=findSite(.62,50,'Pantheon')){
@@ -719,9 +817,13 @@ function buildLandmarks(){
     const rot=new THREE.Mesh(new THREE.CylinderGeometry(24,24,24,48),mat(tx(TEX.brick,8,3)));rot.position.y=12;rot.castShadow=rot.receiveShadow=true;g.add(rot);
     const dome=new THREE.Mesh(new THREE.SphereGeometry(24,40,16,0,Math.PI*2,0,Math.PI/2),mat(tx(TEX.concrete,6,3),{color:0xcfc8b5}));dome.position.y=24;dome.castShadow=true;g.add(dome);
     const colM=mat(TEX.col),stoneM=mat(TEX.stone);
-    for(let r=0;r<2;r++)for(let k=0;k<8;k++){const c=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.7,17,16),colM);c.position.set(-17.5+k*5,8.5+.8,32+r*7);c.castShadow=true;g.add(c)}
+    for(const hh of[3,7,11,15,18.5,21.2]){const rr=Math.sqrt(576-hh*hh)+.25,rg=new THREE.Mesh(new THREE.TorusGeometry(rr,.42,5,56).rotateX(Math.PI/2),stoneM);rg.position.y=24+hh;g.add(rg)}   // Stufenringe der Kuppel
+    {const oc=new THREE.Mesh(new THREE.CircleGeometry(4.4,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x10151c}));oc.position.y=47.75;g.add(oc);
+     const or=new THREE.Mesh(new THREE.TorusGeometry(4.6,.35,6,28).rotateX(Math.PI/2),mat(null,{color:0xe3b95b,metalness:.6,roughness:.35}));or.position.y=47.8;g.add(or)}   // Opaion
+    for(let r=0;r<2;r++)for(let k=0;k<8;k++){const cx=-17.5+k*5,cz=32+r*7,c=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.7,17,16),colM);c.position.set(cx,8.5+.8,cz);c.castShadow=true;g.add(c);capital(g,cx,17.3,cz,3,stoneM);colBase(g,cx,1.6,cz,3.2,stoneM)}
     const b=new THREE.Mesh(new THREE.BoxGeometry(42,1.6,22),stoneM);b.position.set(0,.8,36);g.add(b);
     const ent=new THREE.Mesh(new THREE.BoxGeometry(42,3,22),stoneM);ent.position.set(0,19.8,36);ent.castShadow=true;g.add(ent);
+    {const ins=new THREE.Mesh(new THREE.PlaneGeometry(38,2),new THREE.MeshStandardMaterial({map:textTex('M·AGRIPPA·L·F·COS·TERTIVM·FECIT',1024,64,38),roughness:.9}));ins.position.set(0,19.8,47.06);g.add(ins)}   // Architrav-Inschrift
     const ped=new THREE.Shape();ped.moveTo(-21,0);ped.lineTo(21,0);ped.lineTo(0,8);ped.closePath();
     const pm=new THREE.Mesh(new THREE.ExtrudeGeometry(ped,{depth:22,bevelEnabled:false}),stoneM);pm.position.set(0,21.3,25);pm.castShadow=true;g.add(pm);
     const blk=new THREE.Mesh(new THREE.BoxGeometry(36,22,16),stoneM);blk.position.set(0,11,22);g.add(blk);
@@ -735,6 +837,9 @@ function buildLandmarks(){
     const dr=new THREE.Mesh(new THREE.CylinderGeometry(20,20,22,40),mat(tx(TEX.stone,8,2),{color:0xc9a98a}));dr.position.y=23;dr.castShadow=true;g.add(dr);
     const up=new THREE.Mesh(new THREE.CylinderGeometry(13,14,9,32),st);up.position.y=38.5;up.castShadow=true;g.add(up);
     const top=new THREE.Mesh(new THREE.CylinderGeometry(7,8,5,20),st);top.position.y=45.5;g.add(top);
+    merlons(g,19.4,34,28,1.5,1.4,1.4,sb);merlons(g,7.4,48,12,1,.9,.9,sb);   // Zinnenkränze
+    for(const sx of[-1,1])for(const sz of[-1,1]){const gg=new THREE.Group();gg.position.set(sx*24,16,sz*24);merlons(gg,5.8,0,10,1.3,1.2,1.2,sb);g.add(gg)}
+    {const sd=new THREE.Mesh(new THREE.PlaneGeometry(6,8),mat(null,{color:0x2a1d14}));sd.position.set(0,6,24.05);g.add(sd)}   // Eingangstor
     const ang=mat(null,{color:0xcfc7b0,metalness:.2});
     const body=new THREE.Mesh(new THREE.ConeGeometry(1.4,5,8),ang);body.position.y=50.5;g.add(body);
     for(const sg of[-1,1]){const w=new THREE.Mesh(new THREE.BoxGeometry(5,.3,1.6),ang);w.position.set(sg*2.6,52,0);w.rotation.z=sg*.5;g.add(w)}
@@ -745,9 +850,13 @@ function buildLandmarks(){
     const wh=mat(tx(TEX.stone,3,3),{color:0xf6f0e0}),colM=mat(TEX.col,{color:0xf6f0e0});
     for(let k=0;k<6;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(70-k*5,2,24-k*2),wh);b.position.set(0,1+k*2,-k*1.5);b.castShadow=b.receiveShadow=true;g.add(b)}
     for(let k=0;k<16;k++){const c=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.4,16,14),colM);c.position.set(-27+k*3.6,12+8,-6);c.castShadow=true;g.add(c)}
+    for(let k=0;k<16;k++){capital(g,-27+k*3.6,28.3,-6,2.6,wh);colBase(g,-27+k*3.6,20,-6,2.7,wh)}
     const roof=new THREE.Mesh(new THREE.BoxGeometry(62,3,12),wh);roof.position.set(0,29.5,-6);roof.castShadow=true;g.add(roof);
+    const gold2=mat(null,{color:0xe3b95b,metalness:.6,roughness:.35});
+    const eq=rider(gold2,3.4);eq.position.set(0,11.5,9);g.add(eq);const eb=new THREE.Mesh(new THREE.BoxGeometry(7,10.5,16),wh);eb.position.set(0,6.3,9);g.add(eb);   // Reiterstandbild auf Sockel
     for(const sg of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.8,30,16),colM);p.position.set(sg*34,27,-6);g.add(p);
-      const q=new THREE.Mesh(new THREE.BoxGeometry(6,2,6),wh);q.position.set(sg*34,43,-6);g.add(q)}
+      const q=new THREE.Mesh(new THREE.BoxGeometry(6,2,6),wh);q.position.set(sg*34,43,-6);g.add(q);
+      const qg=quadriga(gold2,1.9);qg.position.set(sg*34,44,-6);qg.rotation.y=Math.PI;g.add(qg)}
     add(g);
   }
 }
@@ -1361,7 +1470,9 @@ requestAnimationFrame(loop);
     if(q.has('auto')){$('stage').value=q.get('stage')||'full';launch();
       if(q.has('z')){const z=+q.get('z');me.s=RS0+(RS1-RS0)*z;cdT=0;state='race';simPower=+(q.get('w')||200);ents.forEach(e=>{if(e.ai)e.s=me.s-4-Math.random()*6});
         for(const e of ents)place(e);updateCamera(1,true)}
-      if(q.has('free')||q.get('view')==='free')setCam(2)}
+      if(q.has('free')||q.get('view')==='free')setCam(2)
+      if(q.has('place')){const pl=PLACES.find(p=>p.name.toLowerCase().includes(q.get('place').toLowerCase()));   // ?place=Kolosseum[&pv=Azimut,Neigung,Abstand]: freie Kamera direkt am Ort
+        if(pl){setCam(2);follow=false;$('follow').checked=false;const pv=q.has('pv')?q.get('pv').split(',').map(Number):pl.v,to=viewPose(pv,pl.x,pl.y,pl.z);camera.position.copy(to.p);controls.target.copy(to.t);controls.update()}}}
     {const v=parseInt(q.get('view'),10);if(v>=1&&v<=ZOOM.length)setZoom(v-1,true)}   // ?view=1..5: Verfolgerstufe, ?view=free: freie Ansicht (mit ?auto)
   }catch(err){console.error(err);setLoad(0,'Fehler beim Laden: {0} – bitte data/process.py ausführen und per http://localhost starten.',err.message)}
 })();
@@ -1370,6 +1481,7 @@ requestAnimationFrame(loop);
 <script src="night_sky.js?v=14"></script>
 <script src="music.js?v=10"></script>
 <script src="shows.js?v=15"></script>
+<script src="ship.js?v=8"></script>
 <script src="bikelights.js?v=5"></script>
 <script src="panels.js?v=1"></script>
 <script>

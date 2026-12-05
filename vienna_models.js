@@ -108,13 +108,20 @@ const VIENNA = [];
     const pav = new THREE.Mesh(new THREE.CircleGeometry(48, 56), M({ color: 0xa9a49a, roughness: 1 })); pav.rotation.x = -Math.PI / 2; pav.position.y = .12; g.add(pav);
     cyl(g, 15, 15.6, 5, 0, M({ map: glassBandTex(10, 1), color: 0xffffff }));
     cyl(g, 16.5, 16.5, 1.2, 5, rim); cyl(g, 14, 15, .6, 6.2, M({ color: 0x555a60 }));
+    // Eingangsportal: Stufen, Vordach, Säulenkranz um die Rotunde
+    for (let k = 0; k < 3; k++) cyl(g, 21 - k * 1.2, 21.6 - k * 1.2, .4, k * .4, M({ color: 0xb7b2a6, roughness: 1 }), 56);
+    const post = new THREE.CylinderGeometry(.35, .35, 5, 6), pm = new THREE.InstancedMesh(post, steel, 28), o = new THREE.Object3D();
+    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; o.position.set(Math.sin(a) * 17.2, 2.5, Math.cos(a) * 17.2); o.updateMatrix(); pm.setMatrixAt(i, o.matrix) } g.add(pm);
+    cyl(g, 19, 19, .5, 5, rim, 56);
     // Schaft
     cyl(g, 7.4, 10.6, 12, 0, concB);                  // Anlauf
     cyl(g, 5.3, 7.4, 134, 12, conc);                  // Schaft
+    for (let y = 24; y < 140; y += 11) cyl(g, 5.36 - (y - 12) * .0156, 5.36 - (y - 12) * .0156, .35, y, M({ color: 0xaaa69b, roughness: 1 }), 24);   // Arbeitsfugen
+    for (let y = 60; y < 140; y += 40) { const wnd = M({ color: 0x1f2a33, roughness: .2, metalness: .5 }); for (let k = 0; k < 3; k++) { const w = new THREE.Mesh(new THREE.BoxGeometry(.9, 2.4, .5), wnd); const a = k * 2.094 + y; w.position.set(Math.sin(a) * 5.05, y + 1.2, Math.cos(a) * 5.05); w.rotation.y = a; g.add(w) } }   // Fensterschlitze (Aufzugsschacht)
     // Turmkorb
     const cone = cyl(g, 14.6, 5.4, 6, 146, concB);                         // unterer Konus
     const deckRim = cyl(g, 17.6, 17.6, 1.4, 151.6, rim);                   // Aussichtsplattform (150 m)
-    const glass1 = M({ map: glassBandTex(12, 1, true), color: 0xffffff, roughness: .25, metalness: .3 });
+    const glass1 = M({ map: glassBandTex(12, 1, true), color: 0xffffff, roughness: .25, metalness: .3, emissive: 0xffd9a0, emissiveIntensity: .18, emissiveMap: glassBandTex(12, 1, true) });
     cyl(g, 15.8, 15.8, 6, 153, glass1);
     const rail = new THREE.Mesh(new THREE.TorusGeometry(17.4, .12, 6, 64), steel); rail.rotation.x = Math.PI / 2; rail.position.y = 153.1; g.add(rail);
     cyl(g, 16.8, 16.8, 1.4, 159, rim);                                     // Zwischengeschoss
@@ -125,6 +132,10 @@ const VIENNA = [];
     cyl(g, 4.6, 15.2, 5, 173.8, concB);                                    // Dachkonus
     cyl(g, 4.5, 5.2, 14, 178.8, conc);                                     // oberer Betonschaft
     cyl(g, 5.8, 5.8, 1.4, 191, rim);                                       // Technikplattform
+    const rail2 = new THREE.Mesh(new THREE.TorusGeometry(5.7, .09, 5, 32), steel); rail2.rotation.x = Math.PI / 2; rail2.position.y = 192.6; g.add(rail2);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; const st2 = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 12, 4), steel); st2.position.set(Math.sin(a) * 3.2, 197, Math.cos(a) * 3.2); st2.rotation.set(Math.cos(a) * .2, 0, -Math.sin(a) * .2); g.add(st2) }   // Abspannstreben
+    const wl = M({ color: 0xff3b2f, emissive: 0xff2a1a, emissiveIntensity: .9 });
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, l = new THREE.Mesh(new THREE.SphereGeometry(.28, 6, 4), wl); l.position.set(Math.sin(a) * 17.7, 152.4, Math.cos(a) * 17.7); g.add(l) }   // Hindernisfeuer am Korb
     // Antennenmast, rot/weiß
     let y = 192.4, r = 2.5;
     for (let i = 0; i < 6; i++) { const h = 10, r2 = r * .74; cyl(g, r2, r, h, y, M({ color: i % 2 ? 0xf2f2f0 : 0xc8261f, roughness: .6 }), 16); y += h; r = r2 }
@@ -153,11 +164,25 @@ const VIENNA = [];
       g.add(sector(a0 + span * .1, a1 - span * .1, R0 + 3, R1 - 1, H * .38, H * .62));
       const cap = sector(a0 + span * .1, a1 - span * .1, R0 + 5, R1 - 3, 2.2, H); cap.material = [roof, roof]; g.add(cap);   // Technikaufbau
     }
+    // Sockel zwischen den Flügeln, Dachaufbauten, Fahnenmasten der Mitgliedstaaten
+    const bs = new THREE.Shape(), k0 = 90; for (let i = 0; i <= k0; i++) { const a = i / k0 * 6.283; i ? bs.lineTo(Math.cos(a) * (R1 - 4), Math.sin(a) * (R1 - 4)) : bs.moveTo(Math.cos(a) * (R1 - 4), Math.sin(a) * (R1 - 4)) }
+    const bh = new THREE.Path(); for (let i = 0; i <= k0; i++) { const a = i / k0 * 6.283; i ? bh.lineTo(Math.cos(a) * (R0 + 2), Math.sin(a) * (R0 + 2)) : bh.moveTo(Math.cos(a) * (R0 + 2), Math.sin(a) * (R0 + 2)) } bs.holes.push(bh);
+    const bg = new THREE.ExtrudeGeometry(bs, { depth: 7, bevelEnabled: false }); bg.rotateX(-Math.PI / 2); const base = new THREE.Mesh(bg, M({ map: fac, roughness: .6 })); base.position.y = .05; g.add(base);
+    const unit = new THREE.BoxGeometry(5, 3.2, 5), um = new THREE.InstancedMesh(unit, roof, 54), oo = new THREE.Object3D();
+    for (let i = 0; i < 54; i++) { const sec = i % N, c = sec / N * Math.PI * 2 + .35, a = c + (Math.random() - .5) * span * .6, r = R0 + 8 + Math.random() * (R1 - R0 - 16); oo.position.set(Math.cos(a) * r, hts[sec] + 3.7, Math.sin(a) * r); oo.rotation.y = Math.random() * 3; oo.scale.set(.7 + Math.random() * 1.2, .6 + Math.random(), .7 + Math.random() * 1.2); oo.updateMatrix(); um.setMatrixAt(i, oo.matrix) } g.add(um);
+    const poleG = new THREE.CylinderGeometry(.09, .09, 12, 4); poleG.translate(0, 6, 0); const flagG = new THREE.PlaneGeometry(2.6, 1.6, 1, 1); flagG.translate(1.4, 10.8, 0);
+    const fm = new THREE.InstancedMesh(flagG, M({ color: 0xffffff, side: THREE.DoubleSide, roughness: .8 }), 60), pl = new THREE.InstancedMesh(poleG, M({ color: 0xcfd2d6, metalness: .6, roughness: .4 }), 60), fc = new THREE.Color();
+    const fcols = [0x0d5eaf, 0xd52b1e, 0xffffff, 0x009246, 0xffd700, 0x000000, 0xce1126, 0x1a8a3c];
+    for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283, r = 100; oo.position.set(Math.sin(a) * r, .1, Math.cos(a) * r); oo.rotation.set(0, a + 1.57 + (Math.random() - .5) * .4, 0); oo.scale.set(1, 1, 1); oo.updateMatrix(); pl.setMatrixAt(i, oo.matrix); fm.setMatrixAt(i, oo.matrix); fm.setColorAt(i, fc.setHex(fcols[i % fcols.length])) }
+    g.add(pl); g.add(fm);
     // Konferenzgebäude (Rundbau)
     const cg = new THREE.Group(); cg.position.set(-8, 0, 6); g.add(cg);
     cyl(cg, 36, 36, 24, 0, M({ map: glassBandTex(22, 1), color: 0xffffff, roughness: .3 }), 64);
     cyl(cg, 42, 42, 2.4, 24, M({ color: 0xcfd0d2 }), 64);
     cyl(cg, 38, 38, .6, 26.4, roof, 64);
+    cyl(cg, 20, 20, 3, 27, M({ color: 0x9aa3ab, metalness: .4, roughness: .5 }), 48);            // Dachaufbau
+    cyl(cg, 0.01, 20, 3, 30, M({ color: 0x9aa3ab, metalness: .4, roughness: .5 }), 48);         // flaches Kuppeldach
+    for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; const col = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 24, 8), M({ color: 0xe6e6e4 })); col.position.set(Math.sin(a) * 36.5, 12, Math.cos(a) * 36.5); cg.add(col) }   // Stützenkranz
     // Vorplatz + Podium
     const plaza = new THREE.Mesh(new THREE.RingGeometry(86, 128, 64), M({ color: 0xb4b0a6, roughness: 1 })); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .1; g.add(plaza);
     const pod = new THREE.Mesh(new THREE.CylinderGeometry(86, 90, 1.6, 64), M({ color: 0xa8a59c, roughness: 1 })); pod.position.y = .8; g.add(pod);
@@ -226,6 +251,16 @@ const VIENNA = [];
     const apse = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 18, 20, 1, false, -Math.PI / 2, Math.PI), M({ map: brickTex(3, 1, { n: 1, ww: 26, wh: 80, y: 60, arch: true }), roughness: .95, side: THREE.DoubleSide }));
     apse.position.set(34, 9, 0); apse.rotation.y = Math.PI / 2; ch.add(apse);
     const ac = new THREE.Mesh(new THREE.ConeGeometry(8, 9, 20, 1, false, -Math.PI / 2, Math.PI), roofM); ac.position.set(34, 22.5, 0); ac.rotation.y = Math.PI / 2; ch.add(ac);
+    // Strebepfeiler + Fialen an den Seitenschiffen, Stufen am Portal
+    const stoneL = M({ color: 0xd8cdb0, roughness: .9 });
+    for (const sz of [-1, 1]) for (let i = 0; i < 5; i++) {
+      const bx = -33 + i * 11.5;
+      box(1.6, 12.5, 2.2, bx, 0, sz * 16.4, stoneL);
+      const fi = new THREE.Mesh(new THREE.ConeGeometry(1.2, 3.4, 4), roofM); fi.rotation.y = Math.PI / 4; fi.position.set(bx, 14.2, sz * 16.4); ch.add(fi);
+      const wb = new THREE.Mesh(new THREE.BoxGeometry(.5, 6, .5), stoneL); wb.position.set(bx, 17, sz * 14); wb.rotation.x = -sz * .55; ch.add(wb);   // Schwibbogen zum Obergaden
+    }
+    for (let k = 0; k < 4; k++) box(2 + k * 1.6, .35, 13, -38.6 - k * 1.1, k * .3, 0, M({ color: 0xb9b4a8, roughness: 1 }));
+    const rcap = new THREE.Mesh(new THREE.BoxGeometry(50.8, .4, .5), M({ color: 0x7a2a1c, roughness: .8 })); rcap.position.set(-13, 31.2, 0); ch.add(rcap);   // Firstziegel
     // Vorplatz
     const sq = new THREE.Mesh(new THREE.PlaneGeometry(40, 60), M({ color: 0xb9b4a8, roughness: 1 })); sq.rotation.x = -Math.PI / 2; sq.position.set(-62, .12, 0); ch.add(sq);
   }
