@@ -5,7 +5,7 @@
 (() => {
   const D = {
     en: {
-      'U/min': 'rpm', 'Verfolger': 'Chase', 'Steigung': 'Grade', 'Stufe': 'Level', 'Puls': 'Pulse', 'Platz': 'Rank', 'Zeit': 'Time',
+      'U/min': 'rpm', 'Hilfe (H)': 'Help (H)', 'Verfolger': 'Chase', 'Steigung': 'Grade', 'Stufe': 'Level', 'Puls': 'Pulse', 'Platz': 'Rank', 'Zeit': 'Time',
       'Strecke · Höhe': 'Distance · Altitude', 'Abstand': 'Gap', 'Ergometer': 'Ergometer', 'Ergometer verbinden': 'Connect ergometer',
       'nicht verbunden – Simulation': 'not connected – simulation', 'Simulierte Leistung': 'Simulated power',
       'echte Steigung aus Höhenmodell': 'real grade from elevation model', 'Widerstandsstufe am Gerät': 'Resistance level on device', 'bis': 'to',
@@ -42,10 +42,11 @@
       '#li1': '<b>Ergometer:</b> Bluetooth (FTMS / Cycling Power) – your watts drive the rider, the resistance level is sent to the device; the race starts as soon as you pedal. Without a device: <kbd>↑</kbd>/<kbd>↓</kbd> or slider.',
       '#li2': '<b>View:</b> <kbd>V</kbd> cycles through 5 zoom levels (up to 500 m altitude); the free view offers zoom from 3 m to 5000 m, a places list and labels. <kbd>N</kbd> night with fireworks and laser show, training log as CSV.',
       '#keys': '<kbd>←</kbd><kbd>→</kbd> steer · <kbd>↑</kbd><kbd>↓</kbd> watts · <kbd>V</kbd> view · <kbd>P</kbd> pause · <kbd>R</kbd> restart<br>Free view: <b>click</b> on terrain = fly there · drag = rotate · <kbd>N</kbd> night',
+      '#help': "<h1>Help</h1>\n<h3>Goal</h3><p>Ride the whole Danube Island (21.5 km, north → south) against five rivals. Your position is shown in the “Rank” panel.</p>\n<h3>With an ergometer</h3><p>“Connect ergometer” (Chrome/Edge, Bluetooth FTMS). The race starts as soon as you pedal. When connected only real values count; the simulated power is just a reference for the rivals. Resistance is sent to the device as a level (shown as “Level” in the speedo); set your weight and the level range in the Ergometer panel.</p>\n<h3>Without an ergometer</h3><p><kbd>↑</kbd>/<kbd>↓</kbd> (with Shift ±25) or the slider for power, <kbd>←</kbd>/<kbd>→</kbd> to steer.</p>\n<h3>Keys</h3><p><kbd>V</kbd> view (5 zoom levels) · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>N</kbd> night · <kbd>F</kbd> show (at night) · <kbd>M</kbd> music · <kbd>H</kbd> or <kbd>?</kbd> this help · <kbd>Esc</kbd> close</p>\n<h3>Free view</h3><p>Click on the terrain = fly there · drag = rotate · mouse wheel = zoom · places list in the “View” panel.</p>\n<h3>Panels &amp; log</h3><p>Drag panels by the grip <kbd>⠿</kbd>, minimize with <kbd>–</kbd>. “Log as CSV” downloads your per-second training log. Choose the language with the flag at the top right. The game keeps running while this help is open.</p>",
       '#attr': 'Map data © OpenStreetMap contributors (ODbL) · Elevation: Terrarium/AWS Terrain Tiles · Music: J. Strauss II, recording U.S. Marine Band (public domain, Wikimedia Commons)'
     },
     it: {
-      'U/min': 'giri/min', 'Verfolger': 'Inseguimento', 'Steigung': 'Pendenza', 'Stufe': 'Livello', 'Puls': 'Polso', 'Platz': 'Posto', 'Zeit': 'Tempo',
+      'U/min': 'giri/min', 'Hilfe (H)': 'Guida (H)', 'Verfolger': 'Inseguimento', 'Steigung': 'Pendenza', 'Stufe': 'Livello', 'Puls': 'Polso', 'Platz': 'Posto', 'Zeit': 'Tempo',
       'Strecke · Höhe': 'Distanza · Quota', 'Abstand': 'Distacco', 'Ergometer': 'Ergometro', 'Ergometer verbinden': 'Collega ergometro',
       'nicht verbunden – Simulation': 'non collegato – simulazione', 'Simulierte Leistung': 'Potenza simulata',
       'echte Steigung aus Höhenmodell': 'pendenza reale dal modello altimetrico', 'Widerstandsstufe am Gerät': 'Livello di resistenza sul dispositivo', 'bis': 'a',
@@ -82,11 +83,12 @@
       '#li1': '<b>Ergometro:</b> Bluetooth (FTMS / Cycling Power) – i tuoi watt muovono il ciclista, il livello di resistenza viene inviato al dispositivo; la gara parte appena inizi a pedalare. Senza dispositivo: <kbd>↑</kbd>/<kbd>↓</kbd> o cursore.',
       '#li2': '<b>Vista:</b> <kbd>V</kbd> scorre tra 5 livelli di zoom (fino a 500 m di altezza); la vista libera offre zoom da 3 m a 5000 m, elenco dei luoghi ed etichette. <kbd>N</kbd> notte con fuochi d’artificio e spettacolo laser, log di allenamento in CSV.',
       '#keys': '<kbd>←</kbd><kbd>→</kbd> sterza · <kbd>↑</kbd><kbd>↓</kbd> watt · <kbd>V</kbd> vista · <kbd>P</kbd> pausa · <kbd>R</kbd> riavvia<br>Vista libera: <b>clic</b> sul terreno = vola lì · trascina = ruota · <kbd>N</kbd> notte',
+      '#help': "<h1>Guida</h1>\n<h3>Obiettivo</h3><p>Percorri tutta l’isola del Danubio (21,5 km, da nord a sud) contro cinque avversari. La tua posizione è nel pannello «Classifica».</p>\n<h3>Con ergometro</h3><p>«Collega ergometro» (Chrome/Edge, Bluetooth FTMS). La gara parte appena inizi a pedalare. Quando è collegato contano solo i valori reali; la potenza simulata serve solo da riferimento per gli avversari. La resistenza viene inviata al dispositivo come livello (mostrato come «Livello» nel tachimetro); peso e intervallo dei livelli si impostano nel pannello Ergometro.</p>\n<h3>Senza ergometro</h3><p><kbd>↑</kbd>/<kbd>↓</kbd> (con Maiusc ±25) o il cursore per la potenza, <kbd>←</kbd>/<kbd>→</kbd> per sterzare.</p>\n<h3>Tasti</h3><p><kbd>V</kbd> vista (5 livelli di zoom) · <kbd>P</kbd> pausa · <kbd>R</kbd> riavvia · <kbd>N</kbd> notte · <kbd>F</kbd> spettacolo (di notte) · <kbd>M</kbd> musica · <kbd>H</kbd> o <kbd>?</kbd> questa guida · <kbd>Esc</kbd> chiudi</p>\n<h3>Vista libera</h3><p>Clic sul terreno = vola lì · trascina = ruota · rotella = zoom · elenco dei luoghi nel pannello «Vista».</p>\n<h3>Pannelli e log</h3><p>Sposta i pannelli con la maniglia <kbd>⠿</kbd>, riducili con <kbd>–</kbd>. «Log come CSV» scarica il log di allenamento al secondo. La lingua si sceglie con la bandiera in alto a destra. Il gioco continua mentre questa guida è aperta.</p>",
       '#attr': 'Dati cartografici © collaboratori di OpenStreetMap (ODbL) · Altitudini: Terrarium/AWS Terrain Tiles · Musica: J. Strauss II, registrazione U.S. Marine Band (pubblico dominio, Wikimedia Commons)'
     }
   };
   D.ru = {
-    'U/min': 'об/мин', 'Verfolger': 'Погоня', 'Steigung': 'Уклон', 'Stufe': 'Уровень', 'Puls': 'Пульс', 'Platz': 'Место', 'Zeit': 'Время',
+    'U/min': 'об/мин', 'Hilfe (H)': 'Справка (H)', 'Verfolger': 'Погоня', 'Steigung': 'Уклон', 'Stufe': 'Уровень', 'Puls': 'Пульс', 'Platz': 'Место', 'Zeit': 'Время',
     'Strecke · Höhe': 'Дистанция · Высота', 'Abstand': 'Отрыв', 'Ergometer': 'Велоэргометр', 'Ergometer verbinden': 'Подключить эргометр',
     'nicht verbunden – Simulation': 'не подключён – симуляция', 'Simulierte Leistung': 'Имитируемая мощность',
     'echte Steigung aus Höhenmodell': 'реальный уклон по модели высот', 'Widerstandsstufe am Gerät': 'Уровень сопротивления на устройстве', 'bis': 'до',
@@ -123,10 +125,11 @@
     '#li1': '<b>Эргометр:</b> Bluetooth (FTMS / Cycling Power) – ваши ватты движут гонщика, уровень сопротивления отправляется на устройство; гонка начинается, как только вы начнёте крутить педали. Без устройства: <kbd>↑</kbd>/<kbd>↓</kbd> или ползунок.',
     '#li2': '<b>Вид:</b> <kbd>V</kbd> переключает 5 уровней зума (до 500 м высоты); свободный вид даёт зум от 3 до 5000 м, список мест и подписи. <kbd>N</kbd> ночь с фейерверком и лазерным шоу, лог тренировки в CSV.',
     '#keys': '<kbd>←</kbd><kbd>→</kbd> руление · <kbd>↑</kbd><kbd>↓</kbd> ватты · <kbd>V</kbd> вид · <kbd>P</kbd> пауза · <kbd>R</kbd> заново<br>Свободный вид: <b>щелчок</b> по местности = лететь туда · перетаскивание = вращение · <kbd>N</kbd> ночь',
-    '#attr': 'Картографические данные © участники OpenStreetMap (ODbL) · Высоты: Terrarium/AWS Terrain Tiles · Музыка: И. Штраус (сын), запись U.S. Marine Band (общественное достояние, Wikimedia Commons)'
+    '#help': "<h1>Справка</h1>\n<h3>Цель</h3><p>Проедьте весь остров Дунай (21,5 км, с севера на юг) против пяти соперников. Ваше место видно на панели «Рейтинг».</p>\n<h3>С эргометром</h3><p>«Подключить эргометр» (Chrome/Edge, Bluetooth FTMS). Гонка начинается, как только вы начнёте крутить педали. При подключении учитываются только реальные значения; имитируемая мощность служит лишь ориентиром для соперников. Сопротивление отправляется на устройство как уровень (на спидометре – «Уровень»); вес и диапазон уровней задаются на панели «Велоэргометр».</p>\n<h3>Без эргометра</h3><p><kbd>↑</kbd>/<kbd>↓</kbd> (с Shift ±25) или ползунок – мощность, <kbd>←</kbd>/<kbd>→</kbd> – руление.</p>\n<h3>Клавиши</h3><p><kbd>V</kbd> вид (5 уровней зума) · <kbd>P</kbd> пауза · <kbd>R</kbd> заново · <kbd>N</kbd> ночь · <kbd>F</kbd> шоу (ночью) · <kbd>M</kbd> музыка · <kbd>H</kbd> или <kbd>?</kbd> эта справка · <kbd>Esc</kbd> закрыть</p>\n<h3>Свободный вид</h3><p>Щелчок по местности = лететь туда · перетаскивание = вращение · колесо мыши = зум · список мест на панели «Вид».</p>\n<h3>Панели и лог</h3><p>Перетаскивайте панели за ручку <kbd>⠿</kbd>, сворачивайте кнопкой <kbd>–</kbd>. «Лог в CSV» скачивает посекундный лог тренировки. Язык выбирается флагом вверху справа. Игра продолжается, пока справка открыта.</p>",
+      '#attr': 'Картографические данные © участники OpenStreetMap (ODbL) · Высоты: Terrarium/AWS Terrain Tiles · Музыка: И. Штраус (сын), запись U.S. Marine Band (общественное достояние, Wikimedia Commons)'
   };
   D.la = {
-    'U/min': 'gyri/min', 'Verfolger': 'Insecutor', 'Steigung': 'Clivus', 'Stufe': 'Gradus', 'Puls': 'Pulsus', 'Platz': 'Locus', 'Zeit': 'Tempus',
+    'U/min': 'gyri/min', 'Hilfe (H)': 'Instructio (H)', 'Verfolger': 'Insecutor', 'Steigung': 'Clivus', 'Stufe': 'Gradus', 'Puls': 'Pulsus', 'Platz': 'Locus', 'Zeit': 'Tempus',
     'Strecke · Höhe': 'Via · Altitudo', 'Abstand': 'Intervallum', 'Ergometer': 'Ergometrum', 'Ergometer verbinden': 'Ergometrum coniunge',
     'nicht verbunden – Simulation': 'non coniunctum – simulatio', 'Simulierte Leistung': 'Vis simulata',
     'echte Steigung aus Höhenmodell': 'clivus verus ex exemplari altitudinum', 'Widerstandsstufe am Gerät': 'Gradus resistentiae in instrumento', 'bis': 'ad',
@@ -163,7 +166,8 @@
     '#li1': '<b>Ergometrum:</b> Bluetooth (FTMS / Cycling Power) – tui watti ciclistam movent, gradus resistentiae ad instrumentum mittitur; certamen incipit simulac pedes moves. Sine instrumento: <kbd>↑</kbd>/<kbd>↓</kbd> aut index.',
     '#li2': '<b>Prospectus:</b> <kbd>V</kbd> quinque gradus zoom permutat (usque ad 500 m altitudinis); prospectus liber zoom a 3 m ad 5000 m, indicem locorum et titulos praebet. <kbd>N</kbd> nox cum ignibus artificialibus et spectaculo laser, commentarius exercitationis in CSV.',
     '#keys': '<kbd>←</kbd><kbd>→</kbd> guberna · <kbd>↑</kbd><kbd>↓</kbd> watti · <kbd>V</kbd> prospectus · <kbd>P</kbd> mora · <kbd>R</kbd> de integro<br>Prospectus liber: <b>preme</b> in terram = illuc vola · trahe = verte · <kbd>N</kbd> nox',
-    '#attr': 'Data cartographica © conlaboratores OpenStreetMap (ODbL) · Altitudines: Terrarium/AWS Terrain Tiles · Musica: I. Strauss filius, exemplar U.S. Marine Band (publici iuris, Wikimedia Commons)'
+    '#help': "<h1>Instructio</h1>\n<h3>Propositum</h3><p>Tota insula Danuvii (21,5 km, a septentrione ad meridiem) contra quinque aemulos percurre. Locus tuus in tabula «Ordo» videtur.</p>\n<h3>Cum ergometro</h3><p>«Ergometrum coniunge» (Chrome/Edge, Bluetooth FTMS). Certamen incipit simulac pedes moves. Coniuncto solum valores veri numerantur; vis simulata aemulis tantum norma est. Resistentia ut gradus ad instrumentum mittitur (in celerimetro «Gradus» ostenditur); pondus et spatium graduum in tabula Ergometri statuuntur.</p>\n<h3>Sine ergometro</h3><p><kbd>↑</kbd>/<kbd>↓</kbd> (cum Shift ±25) aut index pro vi, <kbd>←</kbd>/<kbd>→</kbd> ad gubernandum.</p>\n<h3>Claves</h3><p><kbd>V</kbd> prospectus (5 gradus zoom) · <kbd>P</kbd> mora · <kbd>R</kbd> de integro · <kbd>N</kbd> nox · <kbd>F</kbd> spectaculum (nocte) · <kbd>M</kbd> musica · <kbd>H</kbd> aut <kbd>?</kbd> haec instructio · <kbd>Esc</kbd> claude</p>\n<h3>Prospectus liber</h3><p>Preme in terram = illuc vola · trahe = verte · rota muris = zoom · index locorum in tabula «Prospectus».</p>\n<h3>Tabulae et commentarius</h3><p>Tabulas ansa <kbd>⠿</kbd> move, per <kbd>–</kbd> minue. «Commentarius CSV» commentarium exercitationis per singula secunda deponit. Linguam vexillo supra dextram eligis. Ludus pergit dum haec instructio aperta est.</p>",
+      '#attr': 'Data cartographica © conlaboratores OpenStreetMap (ODbL) · Altitudines: Terrarium/AWS Terrain Tiles · Musica: I. Strauss filius, exemplar U.S. Marine Band (publici iuris, Wikimedia Commons)'
   };
   const LANGS = ['de', 'en', 'it', 'ru', 'la'];
   let lang = 'de';
@@ -221,6 +225,14 @@
       box.classList.remove('open'); I18N.set(b.dataset.l);
     }));
     document.addEventListener('click', e => { if (!box.contains(e.target)) box.classList.remove('open') });
+    const help = document.getElementById('help'), tog = v => { help.classList.toggle('hidden', v === undefined ? !help.classList.contains('hidden') : !v) };
+    document.getElementById('helpBtn').addEventListener('click', e => { e.stopPropagation(); tog() });
+    document.getElementById('helpClose').addEventListener('click', () => tog(false));
+    help.addEventListener('click', e => { if (e.target === help) tog(false) });
+    addEventListener('keydown', e => {
+      if (/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || '')) || e.metaKey || e.ctrlKey) return;
+      if (e.key === '?' || e.key === 'h' || e.key === 'H') tog(); else if (e.key === 'Escape') tog(false);
+    });
     apply();
   });
 })();
