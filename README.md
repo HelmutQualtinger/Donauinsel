@@ -32,7 +32,7 @@ Ab dem Start wird jede Sekunde ein Datensatz geschrieben: Uhrzeit, Zeit, Puls, G
 - ←/→ bzw. A/D lenken · P Pause · R Neustart · N Nacht · M Musik · F Show
 - **V** schaltet durch 5 Zoomstufen der Verfolgerkamera (von bodennah bis 500 m Höhe, 30° hinter dem Fahrer); „Frei" (Zoom 3–5000 m) im Ansicht-Panel, Klick auf Gelände fliegt dorthin.
 - Panels sind verschiebbar und minimierbar. Die Kamera schwenkt leicht hin und her (abschaltbar), FPS-Anzeige und Auto-Qualität (adaptive Auflösung) im Ansicht-Panel.
-- URL-Parameter: `?auto` startet ohne Menü · `&z=0.3` bei 30 % der Strecke · `&w=250` Simulationsleistung · `&free` freie Kamera · `&night` Nachtmodus · `&stage=…` Etappe.
+- URL-Parameter: `?auto` startet ohne Menü · `&z=0.3` bei 30 % der Strecke · `&w=250` Simulationsleistung · `&free` freie Kamera · `&night` Nachtmodus (`&night=0` oder `&day` = Tag) · `&view=1`…`5` Verfolger-Zoomstufe, `&view=free` freie Kamera · `&lang=de|en|it|ru|ua|la` Sprache · `&stage=…` Etappe.
 
 ## Nacht und Shows
 Nachtmodus mit Sternkatalog, Mond (Ephemeride), Fahrradlichtern (Scheinwerfer, Rücklicht) und dunklem Fluss. Nur nachts und nur in der Nähe (< 5 km): Feuerwerk am Donauturm und Lasershow an der Nordbrücke, beide spiegeln sich im Wasser. Musik: Donauwalzer (U.S. Marine Band, gemeinfrei).
@@ -41,3 +41,5 @@ Nachtmodus mit Sternkatalog, Mond (Ephemeride), Fahrradlichtern (Scheinwerfer, R
 - Reale Donauinsel (21,5 km, Nord → Süd) aus OpenStreetMap und Höhenmodell, ohne Begrenzungsmauer; die Durchfahrten unter den Brücken sind mindestens 3,5 m hoch.
 - Rom-Elemente: Pinien, Zypressenallee, Triumphbögen (Start/Checkpoints/Ziel), römische Bogenbrücken, Kolosseum, Pantheon, Castel Sant'Angelo, Vittoriano, Aquädukte, Trajanssäulen, Obelisken, SPQR-Banner.
 - Wiener Wahrzeichen: Donauturm, UNO-City, Mexikokirche.
+
+- **Sprache:** Deutsch, Englisch und Italienisch, umschaltbar über die Flaggen oben rechts (gespeichert in localStorage `donauinsel.lang`, sonst Browsersprache). Texte und Übersetzungen stehen in `i18n.js`. Das CSV-Log bleibt deutsch.

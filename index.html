@@ -30,7 +30,7 @@
   .big{font-size:44px;line-height:1;font-weight:700;letter-spacing:.02em}
   .mid{font-size:24px;font-weight:700}
   #hudL{left:14px;top:14px;display:flex;gap:22px;align-items:flex-end}
-  #hudR{right:14px;top:14px;text-align:right;padding:18px 10px 6px}
+  #hudR{right:14px;top:52px;text-align:right;padding:18px 10px 6px}
   #hudR .hrow{display:flex;gap:14px;justify-content:flex-end;align-items:flex-end}
   #hudR .lbl{font-size:9px;letter-spacing:.14em}
   #hudR .hv{font-size:19px;font-weight:700;line-height:1.1}
@@ -80,6 +80,12 @@
   td,th{padding:4px 8px;text-align:left;border-bottom:1px solid rgba(227,185,91,.25)}
   th{color:var(--gold);font-weight:400;letter-spacing:.12em;font-size:11px;text-transform:uppercase}
   .hidden{display:none!important}
+  #lang{position:absolute;top:8px;right:8px;z-index:60}
+  #lang button{width:44px;height:30px;padding:0;border:2px solid var(--gold);border-radius:3px;background:none;cursor:pointer;overflow:hidden;display:block;box-shadow:0 1px 6px rgba(0,0,0,.6)}
+  #lang button:hover{box-shadow:0 0 8px rgba(227,185,91,.9)}
+  #langMenu{display:none;position:absolute;top:100%;right:0;margin-top:6px;flex-direction:column;gap:6px;padding:6px;background:rgba(32,22,15,.92);border:1px solid var(--gold);border-radius:5px}
+  #lang.open #langMenu{display:flex}
+  #lang svg{display:block;width:100%;height:100%}
   .tag{position:absolute;transform:translate(-50%,-100%);pointer-events:none;font-size:12px;letter-spacing:.06em;color:#fff;
     text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}
   .tag::after{content:"";display:block;width:1px;height:14px;background:rgba(255,255,255,.7);margin:2px auto 0}
@@ -90,6 +96,17 @@
 </head>
 <body>
 
+<div id="lang" role="group" aria-label="Language / Sprache / Lingua">
+  <button id="langCur" title="Language / Sprache / Lingua"></button>
+  <div id="langMenu">
+  <button data-l="de" data-f="de" title="Deutsch"><svg viewBox="0 0 5 3" preserveAspectRatio="none"><rect width="5" height="3" fill="#000"/><rect y="1" width="5" height="2" fill="#d00"/><rect y="2" width="5" height="1" fill="#fc0"/></svg></button>
+  <button data-l="en" data-f="en" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="none"><clipPath id="gbc"><path d="M0 0h60v30H0z"/></clipPath><path d="M0 0h60v30H0z" fill="#012169"/><path d="M0 0l60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30M60 0L0 30" clip-path="url(#gbc)" stroke="#c8102e" stroke-width="3"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg></button>
+  <button data-l="ru" data-f="ru" title="Русский"><svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="3" height="2" fill="#fff"/><rect y=".667" width="3" height="1.333" fill="#0039a6"/><rect y="1.333" width="3" height=".667" fill="#d52b1e"/></svg></button>
+  <button data-l="ru" data-f="ua" title="Українська → Русский"><svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="3" height="1" fill="#0057b7"/><rect y="1" width="3" height="1" fill="#ffd700"/></svg></button>
+  <button data-l="la" data-f="la" title="Latina (SPQR)"><svg viewBox="0 0 60 40" preserveAspectRatio="none"><rect width="60" height="40" fill="#b3121e"/><text x="30" y="26" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" fill="#f2c94c">SPQR</text></svg></button>
+  <button data-l="it" data-f="it" title="Italiano"><svg viewBox="0 0 3 2" preserveAspectRatio="none"><rect width="3" height="2" fill="#fff"/><rect width="1" height="2" fill="#009246"/><rect x="2" width="1" height="2" fill="#ce2b37"/></svg></button>
+  </div>
+</div>
 <div id="labels"></div>
 <div id="hudL" class="panel hidden">
   <div><div class="lbl">km/h</div><div class="big" id="vSpeed">0</div></div>
@@ -123,7 +140,7 @@
   <div class="row"><span>Gewicht Fahrer + Rad</span><span><input type="number" id="massIn" min="40" max="200" step="1" value="80" style="width:56px"> kg</span></div>
   <div class="row"><span>Zusatzwiderstand</span><b id="gradeV">0 %</b></div>
   <input type="range" id="gradeSlider" min="0" max="10" step="0.5" value="0">
-  <div style="margin-top:6px;font-size:11px;opacity:.75"><kbd>←</kbd><kbd>→</kbd> lenken · <kbd>↑</kbd><kbd>↓</kbd> Watt · <kbd>V</kbd> Ansicht · <kbd>P</kbd> Pause · <kbd>R</kbd> Neustart<br>Freie Ansicht: <b>Klick</b> auf Gelände = dorthin fliegen · Ziehen = drehen · <kbd>N</kbd> Nacht</div>
+  <div data-i="#keys" style="margin-top:6px;font-size:11px;opacity:.75"><kbd>←</kbd><kbd>→</kbd> lenken · <kbd>↑</kbd><kbd>↓</kbd> Watt · <kbd>V</kbd> Ansicht · <kbd>P</kbd> Pause · <kbd>R</kbd> Neustart<br>Freie Ansicht: <b>Klick</b> auf Gelände = dorthin fliegen · Ziehen = drehen · <kbd>N</kbd> Nacht</div>
 </div>
 
 <div id="views" class="panel hidden">
@@ -143,10 +160,10 @@
   <div class="card">
     <h1>Circuitus Insulae Danubiae</h1>
     <h2>DONAUINSEL · VON NORD NACH SÜD · ROMA</h2>
-    <p>Die reale Donauinsel aus OpenStreetMap-Daten mit Höhenmodell (Terrarium/DGM): die Donau auf der einen, die Neue Donau auf der anderen Seite, die echten Brücken als römische Bogenbrücken – alles im Stil der Ewigen Stadt: Pinien, Triumphbögen, SPQR-Banner, Kolosseum und Pantheon.</p>
+    <p data-i="#intro">Die reale Donauinsel aus OpenStreetMap-Daten mit Höhenmodell (Terrarium/DGM): die Donau auf der einen, die Neue Donau auf der anderen Seite, die echten Brücken als römische Bogenbrücken – alles im Stil der Ewigen Stadt: Pinien, Triumphbögen, SPQR-Banner, Kolosseum und Pantheon.</p>
     <ul>
-      <li><b>Ergometer:</b> Bluetooth (FTMS / Cycling Power) – deine Watt treiben den Fahrer, die Steigung wird ans Gerät gesendet; das Rennen startet, sobald du trittst. Ohne Gerät: <kbd>↑</kbd>/<kbd>↓</kbd> oder Regler.</li>
-      <li><b>Ansicht:</b> <kbd>V</kbd> schaltet durch 5 Zoomstufen (bis 500 m Höhe); die freie Ansicht bietet Zoom 3 m bis 5000 m, Orte-Liste und Beschriftung. <kbd>N</kbd> Nacht mit Feuerwerk und Lasershow, Trainingslog als CSV.</li>
+      <li data-i="#li1"><b>Ergometer:</b> Bluetooth (FTMS / Cycling Power) – deine Watt treiben den Fahrer, der Widerstand (Stufe) wird ans Gerät gesendet; das Rennen startet, sobald du trittst. Ohne Gerät: <kbd>↑</kbd>/<kbd>↓</kbd> oder Regler.</li>
+      <li data-i="#li2"><b>Ansicht:</b> <kbd>V</kbd> schaltet durch 5 Zoomstufen (bis 500 m Höhe); die freie Ansicht bietet Zoom 3 m bis 5000 m, Orte-Liste und Beschriftung. <kbd>N</kbd> Nacht mit Feuerwerk und Lasershow, Trainingslog als CSV.</li>
     </ul>
     <p>Etappe:
       <select id="stage">
@@ -174,10 +191,11 @@
   </div>
 </div>
 <div id="fps" style="position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:12px/1.2 ui-monospace,Menlo,monospace;color:#e3b95b;background:rgba(32,22,15,.55);border:1px solid rgba(227,185,91,.35);border-radius:3px;padding:2px 8px;pointer-events:none;white-space:nowrap">– FPS</div>
-<div class="attr">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Höhen: Terrarium/AWS Terrain Tiles · Musik: J. Strauss II, Aufnahme U.S. Marine Band (gemeinfrei, Wikimedia Commons)</div>
+<div class="attr" data-i="#attr">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Höhen: Terrarium/AWS Terrain Tiles · Musik: J. Strauss II, Aufnahme U.S. Marine Band (gemeinfrei, Wikimedia Commons)</div>
 
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
+<script src="i18n.js?v=5"></script>
 <script src="vienna_models.js?v=4"></script>
 <script>
 'use strict';
@@ -293,7 +311,8 @@ function textTex(txt,w,h,fs){
 let SC=null, NX=0, NZ=0, GX0=0, GZ0=0, STEP=8, YB=0, Hf=null, WLf=null, CLS=null, world=null;
 let PX,PZ,PY,TXa,TZa,GR,TN=0,TS=3,TLEN=0;
 const DT={};
-function setLoad(p,t){$('loadfill').style.width=(p*100)+'%';if(t)$('loadtxt').textContent=t}
+let ldk=null;function setLoad(p,k,...a){$('loadfill').style.width=(p*100)+'%';if(k){ldk=[k,a];$('loadtxt').textContent=t(k,...a)}}
+I18N.hooks.push(()=>{if(ldk)$('loadtxt').textContent=t(ldk[0],...ldk[1])});
 async function loadData(){
   setLoad(.05,'Lade scene.json …');
   SC=await (await fetch('scene.json')).json();
@@ -907,7 +926,8 @@ function animRider(r,speed,cad,dt){
    Ergometer (Web Bluetooth: FTMS 0x1826 / Cycling Power 0x1818)
    ===================================================================== */
 const ergo={connected:false,power:0,cadence:0,hr:0,res:null,t:0,cp:null,queue:Promise.resolve(),lastLevel:null,sentRaw:null,off:0,lastChange:0,lastSend:0};
-function setStatus(t){$('status').textContent=t}
+let stat=null;function setStatus(k,...a){stat=[k,a];$('status').textContent=t(k,...a)}
+I18N.hooks.push(()=>{if(stat)setStatus(stat[0],...stat[1])});
 function onIndoorBike(ev){
   const d=ev.target.value;let o=0;const fl=d.getUint16(o,true);o+=2;
   if(!(fl&1)){o+=2}
@@ -951,8 +971,8 @@ async function connectErgo(){
       try{ergo.cp=await s.getCharacteristic(0x2ad9);await ergo.cp.startNotifications().catch(()=>{});cpWrite([0x00]);cpWrite([0x07])}catch(e){ergo.cp=null}}catch(e){}
     if(!ok){const s=await srv.getPrimaryService(0x1818);const c=await s.getCharacteristic(0x2a63);await c.startNotifications();c.addEventListener('characteristicvaluechanged',onCyclingPower);ok=true}
     try{const s=await srv.getPrimaryService(0x180d);const c=await s.getCharacteristic(0x2a37);await c.startNotifications();c.addEventListener('characteristicvaluechanged',onHR)}catch(e){}
-    ergo.connected=true;ergo.t=performance.now();ergo.lastLevel=null;ergo.sentRaw=null;ergo.off=0;setStatus('✔ '+(dev.name||'Ergometer')+(ergo.cp?` (Widerstand Stufe ${RES_MIN}–${RES_MAX})`:''));return true;
-  }catch(e){setStatus('Fehler: '+(e.message||e));return false}
+    ergo.connected=true;ergo.t=performance.now();ergo.lastLevel=null;ergo.sentRaw=null;ergo.off=0;(ergo.cp?setStatus('✔ {0} (Widerstand Stufe {1}–{2})',dev.name||'Ergometer',RES_MIN,RES_MAX):setStatus('✔ {0}',dev.name||'Ergometer'));return true;
+  }catch(e){setStatus('Fehler: {0}',e.message||e);return false}
 }
 
 /* =====================================================================
@@ -990,7 +1010,7 @@ function buildMini(){
   ents.forEach((e,i)=>{const d=document.createElement('div');d.className='dot'+(i?'':' me');d.style.background='#'+COLS[i].toString(16).padStart(6,'0');e.dot=d;mini.appendChild(d)});
   mini._pos=pos;
 }
-let profImg=null;
+let profImg=null;I18N.hooks.push(()=>{if(typeof drawProfile==='function'&&typeof RS1!=='undefined'&&profImg)drawProfile()});
 function drawProfile(){
   const c=$('prof'),g=c.getContext('2d');const W=c.width,H=c.height;g.clearRect(0,0,W,H);
   const n=140,ys=[];let lo=1e9,hi=-1e9;
@@ -999,7 +1019,7 @@ function drawProfile(){
   g.fillStyle='rgba(227,185,91,.28)';g.strokeStyle='#e3b95b';g.lineWidth=1.5;g.beginPath();g.moveTo(8,H-3);
   ys.forEach((y,i)=>g.lineTo(8+(W-16)*i/n,H-6-(y-lo)/span*(H-16)));g.lineTo(W-8,H-3);g.closePath();g.fill();
   g.beginPath();ys.forEach((y,i)=>{const X=8+(W-16)*i/n,Y=H-6-(y-lo)/span*(H-16);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();
-  g.fillStyle='#efe2c2';g.font='10px Georgia';g.fillText(`${Math.round(lo+YB)}–${Math.round(hi+YB)} m ü. A.`,10,11);
+  g.fillStyle='#efe2c2';g.font='10px Georgia';g.fillText(t('{0} m ü. A.',Math.round(lo+YB)+'–'+Math.round(hi+YB)),10,11);
   profImg=g.getImageData(0,0,W,H);
 }
 function drawProfMarker(){
@@ -1011,7 +1031,7 @@ function stageRange(v){
   switch(v){case'north':return[0,L/3];case'mid':return[L/3,L*2/3];case'south':return[L*2/3,L];case'sprint':return[0,Math.min(5000,L)];default:return[0,L]}
 }
 function resetRace(){
-  initEntities();buildMini();drawProfile();
+  initEntities();buildMini();drawProfile();I18N.apply();
   state='countdown';cdT=3.99;tRace=0;stats={sumP:0,n:0,max:0};LOG=[];logT=0;
   $('finish').classList.add('hidden');
   ['hudL','hudR','top','ergo','views'].forEach(i=>$(i).classList.remove('hidden'));
@@ -1043,7 +1063,7 @@ function update(dt){
   const pw=getPower();
   if(state==='countdown'){
     if(ergo.connected){   // Ergometer verbunden: Start erst, wenn getreten wird (≥ 15 W)
-      if(pw.p>=15)cdT=0;else{cdT=3.99;$('msg').textContent='Trete an, um zu starten …'}
+      if(pw.p>=15)cdT=0;else{cdT=3.99;$('msg').textContent=t('Trete an, um zu starten …')}
     }else cdT-=dt;
     const n=Math.ceil(cdT);if(!ergo.connected||cdT<=0)$('msg').textContent=cdT>0?n:'VIA!';
     if(cdT<=0){state='race';setTimeout(()=>{if(state==='race')$('msg').textContent=''},900)}
@@ -1109,7 +1129,7 @@ function logCsv(){
   for(const r of LOG)rows.push([iso(r.ts),r.t,r.hr,n(r.v,2),n(r.w,0),n(r.alt,1),n(r.lat,6),n(r.lon,6),n(r.x,1),n(r.z,1),n(r.dist,1),n(r.kj,2),n(r.kcal,2),n(r.cad,0),n(r.grade,2),r.sent,r.res].join(','));
   return rows.join('\n')+'\n'}
 function downloadLog(){
-  if(!LOG.length){$('msg').textContent='Noch keine Daten – Log füllt sich ab dem Start im Sekundentakt';setTimeout(()=>{if(state!=='countdown')$('msg').textContent=''},2500);return}
+  if(!LOG.length){$('msg').textContent=t('Noch keine Daten – Log füllt sich ab dem Start im Sekundentakt');setTimeout(()=>{if(state!=='countdown')$('msg').textContent=''},2500);return}
   const d=new Date(),p2=v=>String(v).padStart(2,'0'),name=`donauinsel_log_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.csv`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+logCsv()],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 /* Rangliste: alle Fahrer nach Strecke, mit Leistung (KI: aus Tempo und Steigung geschätzt), FTP (du: 200 W; KI: Leistung ihres Grundtempos in der Ebene)
@@ -1125,14 +1145,14 @@ function orderUpdate(pw,dt){
     const gap=e.s-me.s;let t=0;if(e!==me)t=gap>=0?tRace-tAtS(e.tr,me.s):-(tRace-tAtS(me.tr,e.s));
     const ftp=e===me?simPower:Math.max(20,simPower)*e.pf,m=Math.abs(gap),col='#'+COLS[ents.indexOf(e)].toString(16).padStart(6,'0'),sg=v=>v>0?'+':v<0?'−':'';
     return `<tr${e===me?' class="me"':''}><td>${i+1} <i style="background:${col}"></i>${e.name}</td><td>${Math.round(e.pw)}</td><td>${Math.round(ftp)}</td>`+
-      (e===me?'<td>–</td><td>–</td>':`<td>${sg(t)}${Math.abs(t).toFixed(1).replace('.',',')} s</td><td>${sg(gap)}${m>=1000?(m/1000).toFixed(2).replace('.',',')+' km':Math.round(m)+' m'}</td>`)+'</tr>'}).join('');
+      (e===me?'<td>–</td><td>–</td>':`<td>${sg(t)}${Math.abs(t).toFixed(1).replace('.',DEC())} s</td><td>${sg(gap)}${m>=1000?(m/1000).toFixed(2).replace('.',DEC())+' km':Math.round(m)+' m'}</td>`)+'</tr>'}).join('');
   $('vOrder').tBodies[0].innerHTML=rows}
 function rankOf(){return[...ents].sort((a,b)=>(a.fin&&b.fin)?a.t-b.t:a.fin?-1:b.fin?1:b.s-a.s)}
 function showFinish(){
   const arr=rankOf();const fm=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(1).padStart(4,'0');return `${m}:${s}`};
   const pos=arr.indexOf(me)+1;
-  $('finSub').textContent=`Platz ${pos} von ${ents.length} · ${((RS1-RS0)/1000).toFixed(1)} km · Ø ${((RS1-RS0)/me.t*3.6).toFixed(1)} km/h · Ø ${Math.round(stats.sumP/Math.max(1,stats.n))} W · max ${Math.round(stats.max)} W · ${Math.round(KCAL())} kcal`;
-  let h='<tr><th>#</th><th>Fahrer</th><th>Zeit</th></tr>';
+  $('finSub').textContent=t('Platz {0} von {1}',pos,ents.length)+` · ${((RS1-RS0)/1000).toFixed(1)} km · Ø ${((RS1-RS0)/me.t*3.6).toFixed(1)} km/h · Ø ${Math.round(stats.sumP/Math.max(1,stats.n))} W · max ${Math.round(stats.max)} W · ${Math.round(KCAL())} kcal`;
+  let h=`<tr><th>#</th><th>${t('Fahrer')}</th><th>${t('Zeit')}</th></tr>`;
   arr.forEach((e,i)=>{h+=`<tr${e===me?' style="color:#e3b95b;font-weight:700"':''}><td>${i+1}</td><td>${e.name}</td><td>${e.fin?fm(e.t):'—'}</td></tr>`});
   $('finTable').innerHTML=h;$('finish').classList.remove('hidden');$('msg').textContent='';
 }
@@ -1142,8 +1162,9 @@ let follow=true,fly=null;
 /* Verfolgerkamera: 5 Zoomstufen (Taste V): Abstand hinter dem Fahrer, Höhe über ihm, Blick voraus, Nebel-Faktor */
 const ZOOM=[{back:6.5,up:2.5,la:10,fog:1},{back:13,up:7,la:10,fog:1},{back:35,up:35,la:14,fog:1.2},{back:92,up:160,la:0,fog:1.6},{back:289,up:500,la:0,fog:1.9}];
 let zoomLv=0;
-function setZoom(n){zoomLv=((n%ZOOM.length)+ZOOM.length)%ZOOM.length;$('bChase').textContent=`Verfolger ${zoomLv+1}/${ZOOM.length}`;
-  if(state!=='menu'&&camMode!==2){const m=$('msg'),old=m.textContent;if(!old||/^Kamera/.test(old)){m.textContent=`Kamera ${zoomLv+1}/${ZOOM.length} · ${ZOOM[zoomLv].up<10?'bodennah':Math.round(ZOOM[zoomLv].up)+' m hoch'}`;clearTimeout(setZoom.t);setZoom.t=setTimeout(()=>{if(/^Kamera/.test(m.textContent))m.textContent=''},1200)}}}
+function setZoom(n,quiet){zoomLv=((n%ZOOM.length)+ZOOM.length)%ZOOM.length;$('bChase').textContent=t('Verfolger {0}/{1}',zoomLv+1,ZOOM.length);
+  if(!quiet&&state!=='menu'&&camMode!==2){const m=$('msg'),old=m.textContent,isCam=s=>s&&s.startsWith(t('Kamera {0}/{1} · {2}').split(' ')[0]+' ');if(!old||isCam(old)){m.textContent=t('Kamera {0}/{1} · {2}',zoomLv+1,ZOOM.length,ZOOM[zoomLv].up<10?t('bodennah'):t('{0} m hoch',Math.round(ZOOM[zoomLv].up)));clearTimeout(setZoom.t);setZoom.t=setTimeout(()=>{if(isCam(m.textContent))m.textContent=''},1200)}}}
+I18N.hooks.push(()=>{if(typeof zoomLv!=='undefined'&&$('bChase').textContent.match(/\d\/\d/))setZoom(zoomLv,true)});
 function setCam(m){
   camMode=m;controls.enabled=m===2;
   $('bChase').classList.toggle('on',m!==2);$('bFree').classList.toggle('on',m===2);
@@ -1211,18 +1232,18 @@ function updateHud(dt,pw){
   $('vKcal').textContent=Math.round(KCAL());
   {const on=ergo.connected&&ergo.cp;$('resBox').classList.toggle('hidden',!on);
    if(on){const g=ergo.res!==null&&performance.now()-ergo.t<3000?Math.round(ergo.res):null;      // Gerätewert, sonst gesendeter Sollwert in Klammern
-     $('vRes').textContent=g!==null?g:(ergo.lastLevel!==null?`(${ergo.lastLevel})`:'–');$('vRes').title=`Widerstandsstufe vom Gerät gemeldet; in Klammern: gesendeter Sollwert (Bereich ${RES_MIN}–${RES_MAX})`}}
+     $('vRes').textContent=g!==null?g:(ergo.lastLevel!==null?`(${ergo.lastLevel})`:'–');$('vRes').title=t('Widerstandsstufe vom Gerät gemeldet; in Klammern: gesendeter Sollwert (Bereich {0}–{1})',RES_MIN,RES_MAX)}}
   $('logN').textContent=LOG.length;
-  $('vGrade').textContent=(gr>=0?'':'−')+Math.abs(gr).toFixed(1).replace('.',',')+'%';
+  $('vGrade').textContent=(gr>=0?'':'−')+Math.abs(gr).toFixed(1).replace('.',DEC())+'%';
   if(ergo.connected&&ergo.hr){$('hrBox').classList.remove('hidden');$('vHr').textContent=ergo.hr}
   orderUpdate(pw,.08);
   const r=rankOf().indexOf(me)+1;$('vRank').textContent=`${r}/${ents.length}`;
   const t=me.fin?me.t:Math.max(0,tRace);$('vTime').textContent=`${Math.floor(t/60)}:${Math.floor(t%60).toString().padStart(2,'0')}`;
-  const dk=Math.max(0,Math.min(me.s,RS1)-RS0)/1000;$('vDist').textContent=`${dk.toFixed(2).replace('.',',')} / ${((RS1-RS0)/1000).toFixed(1).replace('.',',')} km`;
+  const dk=Math.max(0,Math.min(me.s,RS1)-RS0)/1000;$('vDist').textContent=`${dk.toFixed(2).replace('.',DEC())} / ${((RS1-RS0)/1000).toFixed(1).replace('.',DEC())} km`;
   $('vAlt').textContent=`${Math.round(me.r.g.position.y+YB)} m`;
   ents.forEach(e=>{e.dot.style.left=mini._pos(clamp((e.s-RS0)/(RS1-RS0),0,1))});
   drawProfMarker();
-  $('simW').textContent=simPower+' W';$('simSlider').value=simPower;$('gradeV').textContent=extraGrade+' %'+(easeG>.05?` · −${easeG.toFixed(1).replace('.',',')} % Entlastung`:easeG<-.05?` · +${(-easeG).toFixed(1).replace('.',',')} % mehr`:'');
+  $('simW').textContent=simPower+' W';$('simSlider').value=simPower;$('gradeV').textContent=extraGrade+' %'+(easeG>.05?t(' · −{0} % Entlastung',easeG.toFixed(1).replace('.',DEC())):easeG<-.05?t(' · +{0} % mehr',(-easeG).toFixed(1).replace('.',DEC())):'');
 }
 const _pv=new THREE.Vector3();
 function updateLabels(){
@@ -1320,18 +1341,19 @@ requestAnimationFrame(loop);
     [RS0,RS1]=stageRange('full');
     setLoad(.45,'Baue Gelände, Gebäude, Brücken …');await new Promise(r=>setTimeout(r,30));
     buildWorld();initEntities();
-    setLoad(1,`Bereit – Strecke ${(TLEN/1000).toFixed(1)} km, ${DT.bH.length} Gebäude, ${bridgeInfo.length} Brücken`);
+    setLoad(1,'Bereit – Strecke {0} km, {1} Gebäude, {2} Brücken',(TLEN/1000).toFixed(1),DT.bH.length,bridgeInfo.length);I18N.apply();
     $('btnStart').disabled=false;$('btnStartErgo').disabled=false;
     const q=new URLSearchParams(location.search);
     if(q.has('auto')){$('stage').value=q.get('stage')||'full';launch();
       if(q.has('z')){const z=+q.get('z');me.s=RS0+(RS1-RS0)*z;cdT=0;state='race';simPower=+(q.get('w')||200);ents.forEach(e=>{if(e.ai)e.s=me.s-4-Math.random()*6});
         for(const e of ents)place(e);updateCamera(1,true)}
-      if(q.has('free'))setCam(2)}
-  }catch(err){console.error(err);setLoad(0,'Fehler beim Laden: '+err.message+' – bitte data/process.py ausführen und per http://localhost starten.')}
+      if(q.has('free')||q.get('view')==='free')setCam(2)}
+    {const v=parseInt(q.get('view'),10);if(v>=1&&v<=ZOOM.length)setZoom(v-1,true)}   // ?view=1..5: Verfolgerstufe, ?view=free: freie Ansicht (mit ?auto)
+  }catch(err){console.error(err);setLoad(0,'Fehler beim Laden: {0} – bitte data/process.py ausführen und per http://localhost starten.',err.message)}
 })();
 </script>
 <script data-goatcounter="https://helmutqualtinger.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script src="night_sky.js?v=12"></script>
+<script src="night_sky.js?v=14"></script>
 <script src="music.js?v=10"></script>
 <script src="shows.js?v=15"></script>
 <script src="bikelights.js?v=5"></script>

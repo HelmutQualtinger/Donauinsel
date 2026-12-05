@@ -143,7 +143,7 @@
     scene.fog.color.set(0x050a18);
     for (const w of waterMats) { w.color.set(0x1b2432); w.specular.set(0x8fa6d6); w.shininess = 90; w.opacity = .94 }      // dunkler Fluss, nur noch Mondglanz
     const f = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Europe/Vienna' }).format(t);
-    $('skyTime').textContent = `${f} Uhr · Mond ${Math.round(ms.illum * 100)} % · ${alt > 0 ? Math.round(alt) + '° hoch' : 'unter dem Horizont'}`;
+    $('skyTime').textContent = t('{0} Uhr · Mond {1} % · {2}', f, Math.round(ms.illum * 100), alt > 0 ? t('{0}° hoch', Math.round(alt)) : t('unter dem Horizont'));
   }
 
   window.setNight = async function (on) {
@@ -165,7 +165,8 @@
   addEventListener('keydown', (e) => { if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey) setNight(!NS.on) });
   setInterval(() => { if (NS.on) refresh() }, 30000);
   // URL-Parameter ?night: direkt im Nachtmodus starten (wartet, bis die Welt aufgebaut ist)
-  if (new URLSearchParams(location.search).has('night')) {
+  { const P = new URLSearchParams(location.search), nv = (P.get('night') || '').toLowerCase();   // ?night / ?night=1 = Nacht, ?night=0 / ?day = Tag
+   if (P.has('night') && nv !== '0' && nv !== 'false' && nv !== 'day' && !P.has('day')) {
     const t = setInterval(() => { if (waterMats.length) { clearInterval(t); setNight(true) } }, 250);
-  }
+   } }
 })();
