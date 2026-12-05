@@ -1,4 +1,4 @@
-/* Mehrsprachigkeit (de / en / it). Schlüssel = deutscher Originaltext; Deutsch ist die Quelle, en/it stehen in D.
+/* Mehrsprachigkeit (de / en / it / ru / la / grc = Koine-Griechisch). Schlüssel = deutscher Originaltext; Deutsch ist die Quelle, en/it stehen in D.
    - statische Texte: Textknoten/Attribute (title, label) werden per Textvergleich ersetzt (Original wird gemerkt),
    - Blöcke mit Markup: Elemente mit data-i="#name" (innerHTML),
    - dynamische Texte: t('Schlüssel {0}', wert). Sprache: localStorage 'donauinsel.lang', sonst Browsersprache. */
@@ -169,11 +169,52 @@
     '#help': "<h1>Instructio</h1>\n<h3>Propositum</h3><p>Tota insula Danuvii (21,5 km, a septentrione ad meridiem) contra quinque aemulos percurre. Locus tuus in tabula «Ordo» videtur.</p>\n<h3>Cum ergometro</h3><p>«Ergometrum coniunge» (Chrome/Edge, Bluetooth FTMS). Certamen incipit simulac pedes moves. Coniuncto solum valores veri numerantur; vis simulata aemulis tantum norma est. Resistentia ut gradus ad instrumentum mittitur (in celerimetro «Gradus» ostenditur); pondus et spatium graduum in tabula Ergometri statuuntur.</p>\n<h3>Sine ergometro</h3><p><kbd>↑</kbd>/<kbd>↓</kbd> (cum Shift ±25) aut index pro vi, <kbd>←</kbd>/<kbd>→</kbd> ad gubernandum.</p>\n<h3>Claves</h3><p><kbd>V</kbd> prospectus (5 gradus zoom) · <kbd>P</kbd> mora · <kbd>R</kbd> de integro · <kbd>N</kbd> nox · <kbd>F</kbd> spectaculum (nocte) · <kbd>M</kbd> musica · <kbd>H</kbd> aut <kbd>?</kbd> haec instructio · <kbd>Esc</kbd> claude</p>\n<h3>Prospectus liber</h3><p>Preme in terram = illuc vola · trahe = verte · rota muris = zoom · index locorum in tabula «Prospectus».</p>\n<h3>Tabulae et commentarius</h3><p>Tabulas ansa <kbd>⠿</kbd> move, per <kbd>–</kbd> minue. «Commentarius CSV» commentarium exercitationis per singula secunda deponit. Linguam vexillo supra dextram eligis. Ludus pergit dum haec instructio aperta est.</p>",
       '#attr': 'Data cartographica © conlaboratores OpenStreetMap (ODbL) · Altitudines: Terrarium/AWS Terrain Tiles · Musica: I. Strauss filius, exemplar U.S. Marine Band (publici iuris, Wikimedia Commons)'
   };
-  const LANGS = ['de', 'en', 'it', 'ru', 'la'];
+  D.grc = {                                           // Altgriechisch (Koine, polytonisch); Donau = Ἴστρος, Wien = Οὐινδοβόνα
+    'U/min': 'στρ./λ.', 'Hilfe (H)': 'Βοήθεια (H)', 'Verfolger': 'Διώκτης', 'Steigung': 'Ἀνάβασις', 'Stufe': 'Βαθμός', 'Puls': 'Σφυγμός', 'Platz': 'Τάξις', 'Zeit': 'Χρόνος',
+    'Strecke · Höhe': 'Ὁδός · Ὕψος', 'Abstand': 'Διάστημα', 'Ergometer': 'Ἐργόμετρον', 'Ergometer verbinden': 'Σύναψον τὸ ἐργόμετρον',
+    'nicht verbunden – Simulation': 'οὐ συνῆπται – μίμησις', 'Simulierte Leistung': 'Μιμητὴ δύναμις',
+    'echte Steigung aus Höhenmodell': 'ἀληθὴς ἀνάβασις ἐκ τοῦ προτύπου τῶν ὑψῶν', 'Widerstandsstufe am Gerät': 'Βαθμὸς ἀντιστάσεως ἐν τῷ ὀργάνῳ', 'bis': 'ἕως',
+    'Gewicht Fahrer + Rad': 'Βάρος ἀναβάτου + ὀχήματος', 'Zusatzwiderstand': 'Προσθήκη ἀντιστάσεως', 'Ansicht': 'Θέα',
+    'Frei (Zoom 3–5000 m)': 'Ἐλευθέρα (ζουμ 3–5000 m)', 'Beschriftung': 'Ἐπιγραφαί', 'Nacht': 'Νύξ', 'Route gelb': 'Ὁδὸς ξανθή', '♪ Walzer': '♪ Χορός',
+    'Donauwalzer (Taste M)': 'Ὁ τοῦ Ἴστρου χορός (πλῆκτρον M)', 'Log als CSV (': 'Ὑπομνήματα ὡς CSV (',
+    'Sekündliches Trainingslog als CSV herunterladen': 'Λάβε τὰ καθ᾽ ἕκαστον δευτερόλεπτον ὑπομνήματα τῆς ἀσκήσεως ὡς CSV',
+    'Orte …': 'Τόποι …', 'Übersicht (Google-Earth-Ansicht)': 'Σύνοψις (θέα Google Earth)', 'Nah': 'Ἐγγύς', 'Draufsicht': 'Ἄνωθεν θέα',
+    'Wahrzeichen Wien': 'Ἐπίσημα τῆς Οὐινδοβόνης', 'Orte entlang der Strecke': 'Τόποι παρὰ τὴν ὁδόν',
+    'Fahrer folgen (freie Ansicht)': 'Ἀκολούθει τῷ ἀναβάτῃ (ἐλευθέρα θέα)', 'Kamera schwenkt': 'Ἡ θέα περιφέρεται', 'Auto-Qualität': 'Αὐτομάτη ποιότης',
+    'Show (F, nur Nacht)': 'Θέαμα (F, μόνον νυκτός)', 'Sternbilder': 'Ἀστερισμοί', 'Vollmond (statt realer Phase)': 'Πανσέληνος (ἀντὶ τῆς ἀληθοῦς φάσεως)',
+    'DONAUINSEL · VON NORD NACH SÜD · ROMA': 'ΝΗΣΟΣ ΤΟΥ ΙΣΤΡΟΥ · ΑΠΟ ΒΟΡΡΑ ΕΙΣ ΝΟΤΟΝ · ΡΩΜΗ', 'Etappe:': 'Στάδιον:',
+    'Ganze Donauinsel Nord → Süd': 'Ὅλη ἡ νῆσος τοῦ Ἴστρου, βορρᾶς → νότος', 'Nordabschnitt (1. Drittel)': 'Βόρειον μέρος (α′ τρίτον)',
+    'Mittelabschnitt (2. Drittel)': 'Μέσον μέρος (β′ τρίτον)', 'Südabschnitt (3. Drittel)': 'Νότιον μέρος (γ′ τρίτον)',
+    'Sprint 5 km ab Nordspitze': 'Δρόμος 5 km ἀπὸ τοῦ βορείου ἄκρου', 'Lade Karten- und Höhendaten …': 'Φορτοῦνται χάρται καὶ ὕψη …',
+    'Ergometer verbinden & starten': 'Σύναψον τὸ ἐργόμετρον καὶ ἄρξαι', 'App installieren': 'Ἐγκατάστησον τὴν ἐφαρμογήν',
+    'Finis · Ziel erreicht': 'Finis · Τὸ τέρμα ἔφθασας', 'Nochmal': 'Πάλιν', 'Log als CSV': 'Ὑπομνήματα ὡς CSV', 'Fahrer': 'Ἀναβάτης',
+    'NORD': 'ΒΟΡΡΑΣ', 'SÜD': 'ΝΟΤΟΣ', 'Tacho': 'Ταχύμετρον', 'Rang': 'Τάξις', 'Verlauf': 'Πορεία',
+    'Ziehen zum Verschieben · Doppelklick: zurücksetzen': 'Ἕλκε πρὸς μετάθεσιν · δὶς πάταξον: ἀποκατάστασις', 'Minimieren / Wiederherstellen': 'Σμίκρυνον / ἀποκατάστησον',
+    'Web Bluetooth fehlt – Chrome/Edge über http://localhost nutzen': 'Web Bluetooth ἄπεστιν – χρῶ Chrome/Edge διὰ http://localhost',
+    'Verbindung getrennt – Simulation': 'Ἡ συναφὴ διελύθη – μίμησις', 'verbinde …': 'συνάπτεται …',
+    '✔ {0} (Widerstand Stufe {1}–{2})': '✔ {0} (ἀντίστασις, βαθμὸς {1}–{2})', '✔ {0}': '✔ {0}', 'Fehler: {0}': 'Σφάλμα: {0}',
+    'Trete an, um zu starten …': 'Κίνει τοὺς πόδας ἵνα ἄρξηται ὁ ἀγών …',
+    'Noch keine Daten – Log füllt sich ab dem Start im Sekundentakt': 'Οὔπω ὑπομνήματα – πληροῦνται καθ᾽ ἕκαστον δευτερόλεπτον ἀπὸ τῆς ἀρχῆς',
+    'Platz {0} von {1}': 'Τάξις {0} ἐκ {1}', 'Verfolger {0}/{1}': 'Διώκτης {0}/{1}', 'Kamera {0}/{1} · {2}': 'Θέα {0}/{1} · {2}',
+    'bodennah': 'πρὸς τῇ γῇ', '{0} m hoch': '{0} m ὕψος', ' · −{0} % Entlastung': ' · −{0} % ἐλάφρυνσις', ' · +{0} % mehr': ' · +{0} % πλέον',
+    'Widerstandsstufe vom Gerät gemeldet; in Klammern: gesendeter Sollwert (Bereich {0}–{1})': 'Βαθμὸς ἀντιστάσεως ὃν τὸ ὄργανον ἀγγέλλει· ἐν ἀγκύλαις ὁ πεμφθεὶς σκοπός (ὅροι {0}–{1})',
+    '{0} m ü. A.': '{0} m ὑπὲρ θάλασσαν', '{0} Uhr · Mond {1} % · {2}': '{0} · Σελήνη {1} % · {2}', '{0}° hoch': '{0}° ὕψος', 'unter dem Horizont': 'ὑπὸ τὸν ὁρίζοντα',
+    'Brücke {0}': 'Γέφυρα {0}', 'Lade scene.json …': 'Φορτοῦται scene.json …', 'Lade scene.bin (Gelände, Gebäude, Straßen) …': 'Φορτοῦται scene.bin (γῆ, οἰκοδομαί, ὁδοί) …',
+    'Daten geladen': 'Τὰ δεδομένα ἐφορτώθη', 'Baue Gelände, Gebäude, Brücken …': 'Οἰκοδομοῦνται γῆ, οἰκοδομαί, γέφυραι …',
+    'Bereit – Strecke {0} km, {1} Gebäude, {2} Brücken': 'Ἕτοιμα – ὁδὸς {0} km, {1} οἰκοδομαί, {2} γέφυραι',
+    'Fehler beim Laden: {0} – bitte data/process.py ausführen und per http://localhost starten.': 'Σφάλμα φορτώσεως: {0} – ἐκτέλεσον data/process.py καὶ ἄρξαι διὰ http://localhost.',
+    '#intro': 'Ἡ ἀληθὴς νῆσος τοῦ Ἴστρου ἐκ τῶν δεδομένων τοῦ OpenStreetMap μετὰ προτύπου τῶν ὑψῶν (Terrarium/DGM): ἔνθεν ὁ Ἴστρος, ἔνθεν ὁ Νέος Ἴστρος, αἱ ἀληθεῖς γέφυραι ὡς Ῥωμαϊκαὶ τοξωταὶ γέφυραι – πάντα κατὰ τὸν τρόπον τῆς Αἰωνίου Πόλεως: πίτυες, ἁψῖδες θριαμβικαί, σημαῖαι SPQR, τὸ Κολοσσαῖον καὶ τὸ Πάνθειον.',
+    '#li1': '<b>Ἐργόμετρον:</b> Bluetooth (FTMS / Cycling Power) – τὰ σὰ watt κινοῦσι τὸν ἀναβάτην, ὁ βαθμὸς τῆς ἀντιστάσεως πέμπεται τῷ ὀργάνῳ· ὁ ἀγὼν ἄρχεται εὐθὺς ὅταν κινῇς τοὺς πόδας. Ἄνευ ὀργάνου: <kbd>↑</kbd>/<kbd>↓</kbd> ἢ ὁ κανών.',
+    '#li2': '<b>Θέα:</b> <kbd>V</kbd> ἀμείβει πέντε βαθμοὺς ζουμ (ἕως 500 m ὕψους)· ἡ ἐλευθέρα θέα παρέχει ζουμ ἀπὸ 3 m ἕως 5000 m, κατάλογον τόπων καὶ ἐπιγραφάς. <kbd>N</kbd> νὺξ μετὰ πυροτεχνημάτων καὶ θεάματος laser, ὑπομνήματα τῆς ἀσκήσεως ὡς CSV.',
+    '#keys': '<kbd>←</kbd><kbd>→</kbd> κυβέρνα · <kbd>↑</kbd><kbd>↓</kbd> watt · <kbd>V</kbd> θέα · <kbd>P</kbd> παῦλα · <kbd>R</kbd> ἐξ ἀρχῆς<br>Ἐλευθέρα θέα: <b>πάταξον</b> τὴν γῆν = πέτου ἐκεῖ · ἕλκε = στρέφε · <kbd>N</kbd> νύξ',
+    '#help': "<h1>Ὁδηγία</h1>\n<h3>Σκοπός</h3><p>Διάδραμε ὅλην τὴν νῆσον τοῦ Ἴστρου (21,5 km, ἀπὸ βορρᾶ εἰς νότον) πρὸς πέντε ἀνταγωνιστάς. Ἡ τάξις σου φαίνεται ἐν τῷ πίνακι «Τάξις».</p>\n<h3>Μετὰ ἐργομέτρου</h3><p>«Σύναψον τὸ ἐργόμετρον» (Chrome/Edge, Bluetooth FTMS). Ὁ ἀγὼν ἄρχεται εὐθὺς ὅταν κινῇς τοὺς πόδας. Συνημμένου τοῦ ὀργάνου μόνον αἱ ἀληθεῖς τιμαὶ λογίζονται· ἡ μιμητὴ δύναμις μόνον κανών ἐστι τοῖς ἀνταγωνισταῖς. Ἡ ἀντίστασις πέμπεται τῷ ὀργάνῳ ὡς βαθμός (ἐν τῷ ταχυμέτρῳ «Βαθμός»)· τὸ βάρος καὶ τοὺς ὅρους τῶν βαθμῶν ὁρίζεις ἐν τῷ πίνακι τοῦ ἐργομέτρου.</p>\n<h3>Ἄνευ ἐργομέτρου</h3><p><kbd>↑</kbd>/<kbd>↓</kbd> (μετὰ Shift ±25) ἢ ὁ κανὼν τῆς δυνάμεως, <kbd>←</kbd>/<kbd>→</kbd> πρὸς τὸ κυβερνᾶν.</p>\n<h3>Πλῆκτρα</h3><p><kbd>V</kbd> θέα (5 βαθμοὶ ζουμ) · <kbd>P</kbd> παῦλα · <kbd>R</kbd> ἐξ ἀρχῆς · <kbd>N</kbd> νύξ · <kbd>F</kbd> θέαμα (νυκτός) · <kbd>M</kbd> μουσική · <kbd>H</kbd> ἢ <kbd>?</kbd> αὕτη ἡ ὁδηγία · <kbd>Esc</kbd> κλεῖσον</p>\n<h3>Ἐλευθέρα θέα</h3><p>Πάταξον τὴν γῆν = πέτου ἐκεῖ · ἕλκε = στρέφε · τροχὸς τοῦ μυός = ζουμ · κατάλογος τόπων ἐν τῷ πίνακι «Θέα».</p>\n<h3>Πίνακες καὶ ὑπομνήματα</h3><p>Τοὺς πίνακας μετάθες τῇ λαβῇ <kbd>⠿</kbd>, σμίκρυνον διὰ <kbd>–</kbd>. «Ὑπομνήματα ὡς CSV» δίδωσι τὰ καθ᾽ ἕκαστον δευτερόλεπτον ὑπομνήματα τῆς ἀσκήσεως. Τὴν γλῶσσαν αἱρῇ τῇ σημαίᾳ ἄνω δεξιά. Τὸ παίγνιον προβαίνει ἕως ἀνέῳκται ἥδε ἡ ὁδηγία.</p>",
+    '#attr': 'Δεδομένα χαρτῶν © οἱ συνεργοὶ τοῦ OpenStreetMap (ODbL) · Ὕψη: Terrarium/AWS Terrain Tiles · Μουσική: Ἰ. Στράους ὁ νεώτερος, ἐγγραφὴ U.S. Marine Band (κοινὸν κτῆμα, Wikimedia Commons)'
+  };
+  const LANGS = ['de', 'en', 'it', 'ru', 'la', 'grc'];
   let lang = 'de';
   try { lang = localStorage.getItem('donauinsel.lang') } catch (e) { }
   let urlFlag = null;
-  try {                                               // ?lang=de|en|it|ru|ua|la überschreibt die gespeicherte Sprache (ua = ukrainische Flagge, russische Oberfläche)
+  try {                                               // ?lang=de|en|it|ru|ua|la|grc überschreibt die gespeicherte Sprache (ua = ukrainische Flagge, russische Oberfläche)
     const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
     if (q === 'ua' || q === 'uk') { lang = 'ru'; urlFlag = 'ua' } else if (LANGS.includes(q)) { lang = q; urlFlag = q }
   } catch (e) { }
