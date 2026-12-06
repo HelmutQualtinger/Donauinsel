@@ -49,15 +49,28 @@
     F.pos[k] = x; F.pos[k + 1] = y; F.pos[k + 2] = z; F.vel[k] = vx; F.vel[k + 1] = vy; F.vel[k + 2] = vz;
     F.base[k] = c[0]; F.base[k + 1] = c[1]; F.base[k + 2] = c[2]; F.life[i] = life; F.max[i] = life; F.drag[i] = drag; F.grav[i] = grav; F.kind[i] = kind || 0; F.size[i] = kind === 2 ? 2.6 : kind === 1 ? 6 : 4.5;
   }
+  const _e = new THREE.Euler(), _v = new THREE.Vector3();
   function burst(F, x, y, z) {
-    const c = palettes[Math.floor(Math.random() * palettes.length)], c2 = Math.random() < .4 ? palettes[Math.floor(Math.random() * palettes.length)] : c;
-    const kind = Math.random(), n = 380, sp = rnd(190, 270);
+    const c = palettes[Math.floor(Math.random() * palettes.length)], c2 = Math.random() < .5 ? palettes[Math.floor(Math.random() * palettes.length)] : c;
+    const r0 = Math.random(), sp = rnd(190, 270);
+    /* Formen: Kugel, schräger Ring, gefüllte Scheibe mit Ringen, Saturn (Kugel + Ring), Spiralscheibe (Galaxie). Scheiben/Ringe liegen in zufälliger Raumlage → echter 3D-Eindruck */
+    const kind = r0 < .28 ? 'sphere' : r0 < .43 ? 'ring' : r0 < .63 ? 'disk' : r0 < .8 ? 'saturn' : 'spiral';
+    _e.set(rnd(0, Math.PI), rnd(0, 6.2832), rnd(-.5, .5));
+    const n = kind === 'sphere' ? 380 : 420;
     for (let i = 0; i < n; i++) {
-      let dx, dy, dz;
-      if (kind < .25) { const a = i / n * 6.2832, r = Math.random() < .5 ? 1 : .55; dx = Math.cos(a) * r; dy = Math.sin(a) * r * .9; dz = 0.0; const t = Math.random() * 6.28, ca = Math.cos(t), sa = Math.sin(t); const nx = dx * ca - dz * sa; dz = dx * sa + dz * ca; dx = nx }   // Ring
-      else { const u = Math.random() * 2 - 1, t = Math.random() * 6.2832, s = Math.sqrt(1 - u * u); dx = s * Math.cos(t); dy = u; dz = s * Math.sin(t) }                    // Kugel
-      const v = sp * (kind < .25 ? 1 : (.55 + .45 * Math.random()));
-      emit(F, x, y, z, dx * v, dy * v, dz * v, i % 2 ? c : c2, rnd(2.6, 3.8), 1.4, 22, 1);
+      let dx, dy, dz, v = sp, col = i % 2 ? c : c2, grav = 22;
+      const sph = () => { const u = Math.random() * 2 - 1, t = Math.random() * 6.2832, s = Math.sqrt(1 - u * u); return [s * Math.cos(t), u, s * Math.sin(t)] };
+      if (kind === 'sphere') { [dx, dy, dz] = sph(); v = sp * (.55 + .45 * Math.random()) }
+      else if (kind === 'ring') { const a = i / n * 6.2832; dx = Math.cos(a); dy = 0; dz = Math.sin(a); v = sp * 1.05; grav = 12; _v.set(dx, dy, dz).applyEuler(_e); dx = _v.x; dy = _v.y; dz = _v.z }
+      else if (kind === 'disk') {                                                                    // gefüllte Scheibe aus 4 konzentrischen Ringen, abwechselnd zwei Farben
+        const k = i % 4, a = Math.random() * 6.2832; dx = Math.cos(a); dy = 0; dz = Math.sin(a); v = sp * (.28 + .24 * k); grav = 10; col = k % 2 ? c2 : c; _v.set(dx, dy, dz).applyEuler(_e); dx = _v.x; dy = _v.y; dz = _v.z
+      }
+      else if (kind === 'saturn') {
+        if (i < n * .55) { [dx, dy, dz] = sph(); v = sp * .45 * (.6 + .4 * Math.random()); col = c }                      // Kern
+        else { const a = Math.random() * 6.2832; dx = Math.cos(a); dy = 0; dz = Math.sin(a); v = sp * (1.0 + .08 * Math.random()); grav = 10; col = c2; _v.set(dx, dy, dz).applyEuler(_e); dx = _v.x; dy = _v.y; dz = _v.z }   // Ring
+      }
+      else { const f = i / n, a = f * 6.2832 * 3 + (i % 2) * 3.1416; dx = Math.cos(a); dy = 0; dz = Math.sin(a); v = sp * (.15 + .95 * f); grav = 10; _v.set(dx, dy, dz).applyEuler(_e); dx = _v.x; dy = _v.y; dz = _v.z }   // Spiralarme
+      emit(F, x, y, z, dx * v, dy * v, dz * v, col, rnd(2.6, 3.8), 1.4, grav, 1);
     }
     for (let i = 0; i < 26; i++) emit(F, x, y, z, rnd(-40, 40), rnd(-40, 40), rnd(-40, 40), [1, .7, .15], rnd(1.4, 2.8), .6, 14);   // Glitzern
   }
