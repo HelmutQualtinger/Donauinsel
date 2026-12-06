@@ -61,17 +61,20 @@
     }
     for (let i = 0; i < 26; i++) emit(F, x, y, z, rnd(-40, 40), rnd(-40, 40), rnd(-40, 40), [1, .9, .6], rnd(1.4, 2.8), .6, 14);   // Glitzern
   }
-  function stepFireworks(F, dt, t, tower, night) {
-    F.next -= dt; if (F.next <= 0) {
-      if (F.finale > 0) { F.finale--; F.next = .18 } else { F.next = rnd(.5, 1.6); if (Math.random() < .08) F.finale = 7 }
-      F.rockets.push({ x: tower.x + rnd(-45, 45), z: tower.z + rnd(-45, 45), y: tower.y + 5, t: 0, T: rnd(1.3, 1.9), H: rnd(320, 480), dx: rnd(-35, 35), dz: rnd(-35, 35) });
-    }
+  function stepFireworks(F, dt, t, tower, night, M) {
+    const mu = M && M.on, P0 = mu ? Math.max(.3, Math.min(.9, M.period)) : 0;
+    let go = false;
+    if (mu) {                                                                  // Musik: Start auf dem Schlag, Flugzeit = ganze Schläge → Explosion wieder auf dem Schlag
+      F.cool = (F.cool || 0) - dt;
+      if (M.n !== F.lastN) { F.lastN = M.n; if (F.cool <= 0 && (M.n % 3 === 0 || M.bass > .55 || F.finale > 0)) { go = true; F.cool = P0 * 1.4; if (Math.random() < .06) F.finale = 5; else if (F.finale > 0) F.finale-- } }
+    } else { F.next -= dt; if (F.next <= 0) { go = true; if (F.finale > 0) { F.finale--; F.next = .18 } else { F.next = rnd(.5, 1.6); if (Math.random() < .08) F.finale = 7 } } }
+    if (go) F.rockets.push({ x: tower.x + rnd(-45, 45), z: tower.z + rnd(-45, 45), y: tower.y + 5, t: 0, T: mu ? P0 * Math.max(2, Math.round(1.6 / P0)) : rnd(1.3, 1.9), H: rnd(320, 480), dx: rnd(-35, 35), dz: rnd(-35, 35) });
     for (let i = F.rockets.length - 1; i >= 0; i--) {
       const r = F.rockets[i]; r.t += dt; const u = Math.min(1, r.t / r.T), e = 1 - (1 - u) * (1 - u), y = r.y + r.H * e, x = r.x + r.dx * u, z = r.z + r.dz * u;
       emit(F, x, y, z, rnd(-3, 3), rnd(-8, 0), rnd(-3, 3), [1, .8, .45], .55, 1.2, 4); emit(F, x, y, z, rnd(-3, 3), rnd(-8, 0), rnd(-3, 3), [1, .55, .2], .4, 1.2, 4);
       if (u >= 1) { burst(F, x, y, z); F.rockets.splice(i, 1) }
     }
-    const P = F.pos, V = F.vel, C = F.col, B = F.base, boost = night ? 1 : .8;
+    const P = F.pos, V = F.vel, C = F.col, B = F.base, boost = (night ? 1 : .8) * (1 + (M && M.on ? .55 * M.beat + .35 * M.high : 0));
     for (let i = 0; i < F.N; i++) {
       const k = i * 3; if (F.life[i] <= 0) { if (P[k + 1] > -9e4) { P[k + 1] = -1e5; C[k] = C[k + 1] = C[k + 2] = 0 } continue }
       F.life[i] -= dt; const d = Math.exp(-F.drag[i] * dt), px = P[k], py = P[k + 1], pz = P[k + 2];
@@ -110,9 +113,11 @@
     }
     scene.add(grp); return { grp, beams, br };
   }
-  function stepLasers(L, t, night) {
+  function stepLasers(L, t0, night, dt, M) {
+    const mu = M && M.on; L.tt = (L.tt || 0) + dt * (mu ? .6 + 2.2 * M.bass + 1.2 * M.beat : 1); const t = L.tt;   // Musik: Bewegung schneller bei Bassenergie, Schub auf dem Schlag
+    const pulse = mu ? .55 + .45 * Math.min(1, M.beat * .8 + M.bass * 1.2) : 1, widen = mu ? 1 + .9 * M.beat + .5 * M.mid : 1, hue0 = mu ? (M.n % 12) * .083 : 0;
     const m = Math.floor(t / 14) % 4, ph = (t % 14) / 14, fade = Math.min(1, Math.min(ph, 1 - ph) * 8), d = new THREE.Vector3(L.br.dx, 0, L.br.dz), n = new THREE.Vector3(-L.br.dz, 0, L.br.dx), dir = new THREE.Vector3();
-    const LEN = 1100, col = new THREE.Color(), boost = (night ? 1 : .55) * fade;
+    const LEN = 1100, col = new THREE.Color(), boost = (night ? 1 : .55) * fade * pulse;
     for (const b of L.beams) {
       const i = b.i;
       if (m === 0) { const a = Math.sin(t * .9 + i * .38) * 1.15; dir.copy(n).multiplyScalar(Math.sin(a)).addScaledVector(UP, Math.cos(a)) }                       // Fächer quer zur Brücke
@@ -120,10 +125,10 @@
       else if (m === 2) { const a = Math.sin(t * .8 + i * .5) * 1.1 * (i % 2 ? 1 : -1); dir.copy(d).multiplyScalar(Math.sin(a)).addScaledVector(UP, Math.cos(a)) }      // Schere entlang der Brücke
       else { const a = (i % 2 ? 1 : -1) * (.25 + .5 * (.5 + .5 * Math.sin(t * 1.6 + b.u * 3))); dir.copy(n).multiplyScalar(Math.sin(a)).addScaledVector(UP, Math.cos(a)) }  // Wellen
       dir.normalize(); b.o.quaternion.setFromUnitVectors(UP, dir);
-      col.setHSL(((i * .06 + t * .04 + (m === 3 ? .5 : 0)) % 1 + 1) % 1, 1, .55);
+      col.setHSL(((i * .06 + t * .04 + hue0 + (m === 3 ? .5 : 0)) % 1 + 1) % 1, 1, .55);
       for (const [mesh, k, rf] of [[b.core, 1, b.rcore], [b.halo, .25, b.rhalo]]) {
-        mesh.scale.y = LEN; mesh.material.color.copy(col); if (k === 1) mesh.material.color.lerp(new THREE.Color(1, 1, 1), .5); mesh.material.opacity = (k === 1 ? .95 : .35) * boost;
-        rf.scale.copy(mesh.scale); rf.material.uniforms.uC.value.copy(mesh.material.color); rf.material.uniforms.uOp.value = mesh.material.opacity * (k === 1 ? .35 : .12);   // Spiegelung bewusst schwach rf.material.uniforms.uT.value = t;
+        mesh.scale.set(widen, LEN, widen); mesh.material.color.copy(col); if (k === 1) mesh.material.color.lerp(new THREE.Color(1, 1, 1), .5); mesh.material.opacity = (k === 1 ? .95 : .35) * boost;
+        rf.scale.copy(mesh.scale); rf.material.uniforms.uC.value.copy(mesh.material.color); rf.material.uniforms.uOp.value = mesh.material.opacity * (k === 1 ? .35 : .12); rf.material.uniforms.uT.value = t;   // Spiegelung bewusst schwach
       }
     }
   }
@@ -155,8 +160,9 @@
     const cp = camera.position, t = now / 1000;
     const dT = Math.hypot(cp.x - FW.tower.x, cp.z - FW.tower.z), dB = Math.hypot(cp.x - LS.br.x, cp.z - LS.br.z);
     FW.pts.visible = FW.refl.visible = dT < 5000; LS.grp.visible = dB < 5000;
-    if (FW.pts.visible) stepFireworks(FW, dt, t, FW.tower, night);
-    if (LS.grp.visible) stepLasers(LS, t, night);
+    const M = window.musicLevel ? window.musicLevel() : null;
+    if (FW.pts.visible) stepFireworks(FW, dt, t, FW.tower, night, M);
+    if (LS.grp.visible) stepLasers(LS, t, night, dt, M);
   }
   requestAnimationFrame(loop);
 })();

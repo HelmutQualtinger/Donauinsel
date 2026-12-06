@@ -8,7 +8,7 @@
   const NOTES = [[0.0,60,1.0,0],[1.0,60,1.0,0],[2.0,64,1.0,0],[3.0,67,1.0,0],[4.0,48,1.0,1],[4.0,67,2.0,0],[5.0,52,1.0,1],[5.0,55,1.0,1],[6.0,52,1.0,1],[6.0,55,1.0,1],[6.0,76,1.0,0],[6.0,79,1.0,0],[7.0,48,1.0,1],[7.0,76,2.0,0],[7.0,79,2.0,0],[8.0,52,1.0,1],[8.0,55,1.0,1],[9.0,52,1.0,1],[9.0,55,1.0,1],[9.0,72,1.0,0],[9.0,76,1.0,0],[10.0,48,1.0,1],[10.0,72,2.0,0],[10.0,76,2.0,0],[11.0,52,1.0,1],[11.0,55,1.0,1],[12.0,52,1.0,1],[12.0,55,1.0,1],[12.0,60,1.0,0],[13.0,48,1.0,1],[13.0,60,1.0,0],[14.0,52,1.0,1],[14.0,55,1.0,1],[14.0,64,1.0,0],[15.0,52,1.0,1],[15.0,55,1.0,1],[15.0,67,1.0,0],[16.0,50,1.0,1],[16.0,67,2.0,0],[17.0,53,1.0,1],[17.0,55,1.0,1],[18.0,53,1.0,1],[18.0,55,1.0,1],[18.0,77,1.0,0],[18.0,79,1.0,0],[19.0,50,1.0,1],[19.0,77,2.0,0],[19.0,79,2.0,0],[20.0,53,1.0,1],[20.0,55,1.0,1],[21.0,53,1.0,1],[21.0,55,1.0,1],[21.0,71,1.0,0],[21.0,77,1.0,0],[22.0,50,1.0,1],[22.0,71,2.0,0],[22.0,77,2.0,0],[23.0,53,1.0,1],[23.0,55,1.0,1],[24.0,53,1.0,1],[24.0,55,1.0,1],[24.0,59,1.0,0],[25.0,50,1.0,1],[25.0,59,1.0,0],[26.0,53,1.0,1],[26.0,55,1.0,1],[26.0,62,1.0,0],[27.0,53,1.0,1],[27.0,55,1.0,1],[27.0,69,1.0,0],[28.0,50,1.0,1],[28.0,69,2.0,0],[29.0,53,1.0,1],[29.0,55,1.0,1],[30.0,53,1.0,1],[30.0,55,1.0,1],[30.0,77,1.0,0],[30.0,81,1.0,0],[31.0,50,1.0,1],[31.0,77,2.0,0],[31.0,81,2.0,0],[32.0,53,1.0,1],[32.0,55,1.0,1],[33.0,53,1.0,1],[33.0,55,1.0,1],[33.0,71,1.0,0],[33.0,77,1.0,0],[34.0,50,1.0,1],[34.0,71,2.0,0],[34.0,77,2.0,0],[35.0,53,1.0,1],[35.0,55,1.0,1],[36.0,53,1.0,1],[36.0,55,1.0,1],[36.0,59,1.0,0],[37.0,50,1.0,1],[37.0,59,1.0,0],[38.0,53,1.0,1],[38.0,55,1.0,1],[38.0,62,1.0,0],[39.0,53,1.0,1],[39.0,55,1.0,1],[39.0,69,1.0,0],[40.0,48,1.0,1],[40.0,69,2.0,0],[41.0,52,1.0,1],[41.0,55,1.0,1],[42.0,52,1.0,1],[42.0,55,1.0,1],[42.0,76,1.0,0],[42.0,81,1.0,0],[43.0,48,1.0,1],[43.0,76,2.0,0],[43.0,81,2.0,0],[44.0,52,1.0,1],[44.0,55,1.0,1],[45.0,52,1.0,1],[45.0,55,1.0,1],[45.0,72,1.0,0],[45.0,76,1.0,0],[46.0,48,1.0,1],[46.0,72,2.0,0],[46.0,76,2.0,0],[47.0,52,1.0,1],[47.0,55,1.0,1],[48.0,52,1.0,1],[48.0,55,1.0,1],[48.0,60,1.0,0],[49.0,48,1.0,1],[49.0,60,1.0,0],[50.0,52,1.0,1],[50.0,55,1.0,1],[50.0,64,1.0,0],[51.0,52,1.0,1],[51.0,55,1.0,1],[51.0,67,1.0,0],[52.0,52,1.0,1],[52.0,72,2.0,0],[53.0,55,1.0,1],[53.0,60,1.0,1],[54.0,55,1.0,1],[54.0,60,1.0,1],[54.0,79,1.0,0],[54.0,84,1.0,0],[55.0,52,1.0,1],[55.0,79,2.0,0],[55.0,84,2.0,0],[56.0,55,1.0,1],[56.0,60,1.0,1],[57.0,55,1.0,1],[57.0,60,1.0,1],[57.0,76,1.0,0],[57.0,79,1.0,0],[58.0,52,1.0,1],[58.0,76,2.0,0],[58.0,79,2.0,0],[59.0,55,1.0,1],[59.0,60,1.0,1],[60.0,55,1.0,1],[60.0,60,1.0,0],[60.0,60,1.0,1],[61.0,52,1.0,1],[61.0,60,1.0,0],[62.0,55,1.0,1],[62.0,60,1.0,1],[62.0,64,1.0,0],[63.0,55,1.0,1],[63.0,60,1.0,1],[63.0,67,1.0,0],[64.0,53,1.0,1],[64.0,72,2.0,0],[65.0,57,1.0,1],[65.0,62,1.0,1],[66.0,57,1.0,1],[66.0,62,1.0,1],[66.0,81,1.0,0],[66.0,84,1.0,0],[67.0,53,1.0,1],[67.0,81,2.0,0],[67.0,84,2.0,0],[68.0,57,1.0,1],[68.0,62,1.0,1],[69.0,57,1.0,1],[69.0,62,1.0,1],[69.0,77,1.0,0],[69.0,81,1.0,0],[70.0,53,3.0,1],[70.0,57,3.0,1],[70.0,62,3.0,1],[70.0,77,2.0,0],[70.0,81,2.0,0],[72.0,62,1.0,0],[73.0,57,1.0,1],[73.0,62,1.0,0],[74.0,53,1.0,1],[74.0,65,1.0,0],[75.0,50,1.0,1],[75.0,69,1.0,0],[76.0,50,1.0,1],[76.0,69,4.0,0],[77.0,53,1.0,1],[77.0,55,1.0,1],[78.0,53,1.0,1],[78.0,55,1.0,1],[79.0,47,1.0,1],[80.0,53,1.0,1],[80.0,55,1.0,1],[80.0,66,1.0,0],[81.0,53,1.0,1],[81.0,55,1.0,1],[81.0,67,1.0,0],[82.0,48,1.0,1],[82.0,76,4.0,0],[83.0,52,1.0,1],[83.0,55,1.0,1],[84.0,52,1.0,1],[84.0,55,1.0,1],[85.0,52,1.0,1],[86.0,55,1.0,1],[86.0,60,1.0,1],[86.0,72,1.0,0],[87.0,55,1.0,1],[87.0,60,1.0,1],[87.0,64,1.0,0],[88.0,53,3.0,1],[88.0,57,3.0,1],[88.0,60,3.0,1],[88.0,64,2.0,0],[90.0,62,1.0,0],[91.0,50,3.0,1],[91.0,55,3.0,1],[91.0,59,3.0,1],[91.0,69,2.0,0],[93.0,67,1.0,0],[94.0,48,2.0,1],[94.0,52,2.0,1],[94.0,55,2.0,1],[94.0,60,1.5,0],[95.5,72,0.5,0],[96.0,48,1.0,1],[96.0,52,1.0,1],[96.0,55,1.0,1],[96.0,72,1.0,0],[97.0,48,1.0,1],[97.0,52,1.0,1],[97.0,55,1.0,1],[97.0,72,1.0,0]];
   const BEAT = 0.4, LEN = 98;                     // 150 Schläge/min, 98 Viertel (32 Takte im 3/4-Takt), Wiederholung
   const $ = (id) => document.getElementById(id);
-  let ctx = null, master = null, wet = null, idx = 0, loopT0 = 0, timer = null, enabled = true;
+  let fbuf = null, an = null, ctx = null, master = null, wet = null, idx = 0, loopT0 = 0, timer = null, enabled = true;
   try { enabled = localStorage.getItem('donauinsel.music') !== 'off' } catch (e) { }
   // Aufnahme (gemeinfrei): U.S. Marine Band, „An der schönen, blauen Donau“ Op. 314 (Wikimedia Commons, Public Domain), als nahtlose Schleife.
   // Fehlt die Datei oder lässt sie sich nicht dekodieren, spielt weiter die Synthese unten.
@@ -21,7 +21,7 @@
   function startRec() {
     recSrc = ctx.createBufferSource(); recSrc.buffer = rec; recSrc.loop = true;
     const g = ctx.createGain(); g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(.85, ctx.currentTime + 1.5);
-    recSrc.connect(g); g.connect(ctx.destination); recSrc.start();
+    recSrc.connect(g); g.connect(ctx.destination); if (an) g.connect(an); recSrc.start();
   }
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -34,6 +34,7 @@
   function setup(c) {
     ctx = c; master = c.createGain(); master.gain.value = .55;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; master.connect(comp); comp.connect(c.destination);
+    if (!(typeof OfflineAudioContext !== 'undefined' && c instanceof OfflineAudioContext)) { an = c.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .4; comp.connect(an); fbuf = new Uint8Array(an.frequencyBinCount) }   // Analyse für Licht-Shows (Rhythmus)
     const conv = c.createConvolver(); conv.buffer = impulse(c, 1.7, 2.4); wet = c.createGain(); wet.gain.value = .3;
     master.connect(conv); conv.connect(wet); wet.connect(comp);
     const nb = c.createBuffer(1, c.sampleRate, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noiseBuf = nb;
@@ -111,6 +112,23 @@
     return { peak: +pk.toFixed(3), rms: +Math.sqrt(ss / d.length).toFixed(4), rms5s: seg };
   };
   window.musicInfo = () => ({ recState, playing: !!recSrc, ctx: ctx && ctx.state, dur: rec && +rec.duration.toFixed(1), loop: recSrc && recSrc.loop });
+  /* Rhythmus-Analyse für Feuerwerk und Laser (shows.js): Pegel je Frequenzband, Schlag-Erkennung (Anstieg der Bassenergie gegen gleitenden Mittelwert),
+     geschätzte Schlagdauer (Median der letzten Abstände). Ohne laufende Musik: on=false → Shows laufen wie gewohnt. */
+  const LV = { on: false, bass: 0, mid: 0, high: 0, beat: 0, n: 0, period: .4 };
+  let lvT = 0, lvAvg = 0, lvBeatT = 0; const ivs = [];
+  window.musicLevel = function () {
+    const now = performance.now(); if (now === lvT) return LV; const dt = Math.min(.1, (now - lvT) / 1000); lvT = now;
+    LV.beat *= Math.exp(-dt * 7);
+    if (!an || !ctx || ctx.state !== 'running') { LV.on = false; LV.bass *= .9; LV.mid *= .9; LV.high *= .9; return LV }
+    an.getByteFrequencyData(fbuf);
+    const avg = (a, b) => { let s = 0; for (let i = a; i <= b; i++) s += fbuf[i]; return s / (b - a + 1) / 255 };
+    const e = avg(1, 10); LV.bass = avg(1, 5); LV.mid = avg(6, 40); LV.high = avg(41, 200); LV.on = LV.bass + LV.mid > .03;
+    if (e > lvAvg * 1.3 + .035 && now - lvBeatT > 230) {
+      const iv = (now - lvBeatT) / 1000; if (iv > .28 && iv < 1.2) { ivs.push(iv); if (ivs.length > 9) ivs.shift(); const so = ivs.slice().sort((x, y) => x - y); LV.period = so[so.length >> 1] }
+      lvBeatT = now; LV.beat = 1; LV.n++;
+    }
+    lvAvg = lvAvg * .93 + e * .07; return LV;
+  };
   function sync() { const b = $('bMusic'); if (b) b.classList.toggle('on', enabled) }
   window.musicStart = function () {                // aus launch() (Klick = Nutzergeste, damit der Browser Ton erlaubt)
     if (!ctx) init();
