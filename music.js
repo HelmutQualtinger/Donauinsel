@@ -114,7 +114,7 @@
   window.musicInfo = () => ({ recState, playing: !!recSrc, ctx: ctx && ctx.state, dur: rec && +rec.duration.toFixed(1), loop: recSrc && recSrc.loop });
   /* Rhythmus-Analyse für Feuerwerk und Laser (shows.js): Pegel je Frequenzband, Schlag-Erkennung (Anstieg der Bassenergie gegen gleitenden Mittelwert),
      geschätzte Schlagdauer (Median der letzten Abstände). Ohne laufende Musik: on=false → Shows laufen wie gewohnt. */
-  const LV = { on: false, bass: 0, mid: 0, high: 0, beat: 0, n: 0, period: .4 };
+  const LV = { on: false, vol: 0, bass: 0, mid: 0, high: 0, beat: 0, n: 0, period: .4 };
   let lvT = 0, lvAvg = 0, lvBeatT = 0; const ivs = [];
   window.musicLevel = function () {
     const now = performance.now(); if (now === lvT) return LV; const dt = Math.min(.1, (now - lvT) / 1000); lvT = now;
@@ -122,8 +122,8 @@
     if (!an || !ctx || ctx.state !== 'running') { LV.on = false; LV.bass *= .9; LV.mid *= .9; LV.high *= .9; return LV }
     an.getByteFrequencyData(fbuf);
     const avg = (a, b) => { let s = 0; for (let i = a; i <= b; i++) s += fbuf[i]; return s / (b - a + 1) / 255 };
-    const e = avg(1, 10); LV.bass = avg(1, 5); LV.mid = avg(6, 40); LV.high = avg(41, 200); LV.on = LV.bass + LV.mid > .03;
-    if (e > lvAvg * 1.3 + .035 && now - lvBeatT > 230) {
+    LV.bass = avg(1, 5); LV.mid = avg(6, 40); LV.high = avg(41, 200); const e = .35 * avg(1, 10) + .4 * LV.mid + .25 * LV.high; LV.vol = e; LV.on = LV.bass + LV.mid > .03;   // Schlag/Lautstärke über das ganze Frequenzband
+    if (e > lvAvg * 1.2 + .02 && now - lvBeatT > 230) {
       const iv = (now - lvBeatT) / 1000; if (iv > .28 && iv < 1.2) { ivs.push(iv); if (ivs.length > 9) ivs.shift(); const so = ivs.slice().sort((x, y) => x - y); LV.period = so[so.length >> 1] }
       lvBeatT = now; LV.beat = 1; LV.n++;
     }

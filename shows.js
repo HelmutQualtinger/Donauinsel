@@ -64,17 +64,20 @@
   function stepFireworks(F, dt, t, tower, night, M) {
     const mu = M && M.on, P0 = mu ? Math.max(.3, Math.min(.9, M.period)) : 0;
     let go = false;
-    if (mu) {                                                                  // Musik: Start auf dem Schlag, Flugzeit = ganze Schläge → Explosion wieder auf dem Schlag
-      F.cool = (F.cool || 0) - dt;
-      if (M.n !== F.lastN) { F.lastN = M.n; if (F.cool <= 0 && (M.n % 3 === 0 || M.bass > .55 || F.finale > 0)) { go = true; F.cool = P0 * 1.4; if (Math.random() < .06) F.finale = 5; else if (F.finale > 0) F.finale-- } }
-    } else { F.next -= dt; if (F.next <= 0) { go = true; if (F.finale > 0) { F.finale--; F.next = .18 } else { F.next = rnd(.5, 1.6); if (Math.random() < .08) F.finale = 7 } } }
+    F.cool = (F.cool || 0) - dt; F.next -= dt;
+    if (mu && M.n !== F.lastN) {                                               // Musik: Rakete auf jedem erkannten Schlag (Lautstärke des ganzen Bandes bestimmt die Wahrscheinlichkeit)
+      F.lastN = M.n; if (F.cool <= 0 && Math.random() < Math.min(1, .45 + M.vol * 3)) { go = true; F.cool = P0 * .9; F.next = Math.max(F.next, 1.4); if (Math.random() < .05) F.finale = 5 }
+    }
+    if (!go && F.next <= 0) {                                                  // Zeitgeber: sorgt dafür, dass nie lange Pause ist (mit Musik schneller bei hoher Lautstärke)
+      go = true; if (F.finale > 0) { F.finale--; F.next = .18 } else { F.next = mu ? Math.max(.35, 1.3 - M.vol * 3) * rnd(.7, 1.2) : rnd(.5, 1.6); if (Math.random() < .08) F.finale = 7 }
+    }
     if (go) F.rockets.push({ x: tower.x + rnd(-45, 45), z: tower.z + rnd(-45, 45), y: tower.y + 5, t: 0, T: mu ? P0 * Math.max(2, Math.round(1.6 / P0)) : rnd(1.3, 1.9), H: rnd(320, 480), dx: rnd(-35, 35), dz: rnd(-35, 35) });
     for (let i = F.rockets.length - 1; i >= 0; i--) {
       const r = F.rockets[i]; r.t += dt; const u = Math.min(1, r.t / r.T), e = 1 - (1 - u) * (1 - u), y = r.y + r.H * e, x = r.x + r.dx * u, z = r.z + r.dz * u;
       emit(F, x, y, z, rnd(-3, 3), rnd(-8, 0), rnd(-3, 3), [1, .8, .45], .55, 1.2, 4); emit(F, x, y, z, rnd(-3, 3), rnd(-8, 0), rnd(-3, 3), [1, .55, .2], .4, 1.2, 4);
       if (u >= 1) { burst(F, x, y, z); F.rockets.splice(i, 1) }
     }
-    const P = F.pos, V = F.vel, C = F.col, B = F.base, boost = (night ? 1 : .8) * (1 + (M && M.on ? .55 * M.beat + .35 * M.high : 0));
+    const P = F.pos, V = F.vel, C = F.col, B = F.base, boost = (night ? 1 : .8) * (1 + (M && M.on ? .55 * M.beat + .8 * M.vol : 0));
     for (let i = 0; i < F.N; i++) {
       const k = i * 3; if (F.life[i] <= 0) { if (P[k + 1] > -9e4) { P[k + 1] = -1e5; C[k] = C[k + 1] = C[k + 2] = 0 } continue }
       F.life[i] -= dt; const d = Math.exp(-F.drag[i] * dt), px = P[k], py = P[k + 1], pz = P[k + 2];
