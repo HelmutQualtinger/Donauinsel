@@ -123,7 +123,7 @@
       col.setHSL(((i * .06 + t * .04 + (m === 3 ? .5 : 0)) % 1 + 1) % 1, 1, .55);
       for (const [mesh, k, rf] of [[b.core, 1, b.rcore], [b.halo, .25, b.rhalo]]) {
         mesh.scale.y = LEN; mesh.material.color.copy(col); if (k === 1) mesh.material.color.lerp(new THREE.Color(1, 1, 1), .5); mesh.material.opacity = (k === 1 ? .95 : .35) * boost;
-        rf.scale.copy(mesh.scale); rf.material.uniforms.uC.value.copy(mesh.material.color); rf.material.uniforms.uOp.value = mesh.material.opacity * (k === 1 ? 1 : .5); rf.material.uniforms.uT.value = t;
+        rf.scale.copy(mesh.scale); rf.material.uniforms.uC.value.copy(mesh.material.color); rf.material.uniforms.uOp.value = mesh.material.opacity * (k === 1 ? .35 : .12);   // Spiegelung bewusst schwach rf.material.uniforms.uT.value = t;
       }
     }
   }

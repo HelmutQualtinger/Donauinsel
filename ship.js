@@ -58,7 +58,7 @@
       for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(255,255,255,${.55 - i * .12})`; g.lineWidth = 6 - i; g.beginPath(); g.moveTo(w / 2, 14 + i * 4); g.quadraticCurveTo(w / 2 - 40 - i * 10, 40 + i * 12, w / 2 - 105 - i * 6, h - 6); g.moveTo(w / 2, 14 + i * 4); g.quadraticCurveTo(w / 2 + 40 + i * 10, 40 + i * 12, w / 2 + 105 + i * 6, h - 6); g.stroke() }
     });
   }
-  function poolTex() { return cv(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,205,120,.9)'); r.addColorStop(.35, 'rgba(255,170,80,.4)'); r.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) }) }
+  function poolTex() { return cv(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.35, 'rgba(255,255,255,.4)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128) }) }
 
   /* ---------- Geometrie-Sammler (nach Material zusammengefasst) ---------- */
   const UPV = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
@@ -274,7 +274,7 @@
 
     /* Animierte LED-Konturbeleuchtung wie auf chinesischen Flussschiffen: Decks, Kanten, Schornsteinringe, Radkasten, Schild */
     const nP = [], nPh = [], nG = []; let gid = 0;
-    const addPath = (pts, closed, step = .55) => {
+    const addPath = (pts, closed, step = .3) => {
       let ph = 0; const n = pts.length, m = closed ? n : n - 1;
       for (let i = 0; i < m; i++) { const a = pts[i], b = pts[(i + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), k = Math.max(1, Math.round(len / step)); for (let j = 0; j < k; j++) { const t = j / k; nP.push(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); nPh.push(ph + len * t); nG.push(gid) } ph += len }
       gid++;
@@ -291,10 +291,21 @@
       for (const z of [-8.0, 8.6]) addPath([[sx * 2.46, 3.9, z], [sx * 2.46, 6.1, z]], false, .45);
       for (const z of [-4.6, 5.6]) addPath([[sx * 1.95, 6.3, z], [sx * 1.95, 8.3, z]], false, .45);
     }
-    addPath([[-2.68, 11.6, 4.7], [2.68, 11.6, 4.7], [2.68, 13.8, 4.7], [-2.68, 13.8, 4.7]], true, .5);
+    addPath([[-2.68, 11.6, 4.7], [2.68, 11.6, 4.7], [2.68, 13.8, 4.7], [-2.68, 13.8, 4.7]], true, .3);
+    /* zusätzliche Konturen: Wasserlinie, Radkasten-Ringe mit Speichen, Schornstein-Kanten, Bug- und Heckkante, Fensterbänder */
+    addPath(poly([[-4.55, -10.7], [4.55, -10.7], [4.55, 9.6], [3.05, 14.1], [0, 15.1], [-3.05, 14.1], [-4.55, 9.6]], .55), true);
+    addPath(poly([[-4.3, -10.0], [4.3, -10.0], [4.3, 9.9], [2.8, 13.5], [0, 14.3], [-2.8, 13.5], [-4.3, 9.9]], 2.55), true);
+    for (const sx of [-1, 1]) {
+      const ring = []; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; ring.push([sx * 3.25, 1.9 + Math.sin(a) * 3.2, -12.5 + Math.cos(a) * 3.2]) } addPath(ring, true, .3);
+      const ring2 = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; ring2.push([sx * 3.25, 1.9 + Math.sin(a) * 1.5, -12.5 + Math.cos(a) * 1.5]) } addPath(ring2, true, .3);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; addPath([[sx * 3.25, 1.9 + Math.sin(a) * 1.5, -12.5 + Math.cos(a) * 1.5], [sx * 3.25, 1.9 + Math.sin(a) * 3.2, -12.5 + Math.cos(a) * 3.2]], false, .3) }
+      for (const [dx, dz] of [[.6, 0], [-.6, 0], [0, .6], [0, -.6]]) addPath([[sx * 3.15 + dx, 6.2, 4.6 + dz], [sx * 3.15 + dx, 14.15, 4.6 + dz]], false, .35);
+      addPath([[sx * 2.7, 7.0, -4.9], [sx * 2.7, 7.0, 5.9]], false, .3); addPath([[sx * 2.7, 4.9, -9.2], [sx * 2.7, 4.9, 9.8]], false, .3);
+    }
     const nTot = nP.length, nCol = new Array(nTot * 3).fill(0);
-    const neonH = mkPts(nP, nCol, 1.25, .6), neonC = new THREE.Points(neonH.geometry, neonH.material.clone()); neonC.material.size = .5 * K; neonC.material.opacity = 1;
-    for (const p of [neonH, neonC]) { p.frustumCulled = false; p.renderOrder = 6; lights.add(p) }
+    const neonH = mkPts(nP, nCol, 1.5, .45), neonC = new THREE.Points(neonH.geometry, neonH.material.clone()); neonC.material.size = .6 * K; neonC.material.opacity = 1;
+    const neonB = new THREE.Points(neonH.geometry, neonH.material.clone()); neonB.material.size = 3.5 * K; neonB.material.opacity = .06;   // weiter Lichtschein um die Konturen
+    for (const p of [neonB, neonH, neonC]) { p.frustumCulled = false; p.renderOrder = 6; lights.add(p) }
     const neon = { g: neonH.geometry, ph: nPh, gid: nG, N: nTot };
 
     /* Suchscheinwerfer */
@@ -310,7 +321,7 @@
     const wmat = (tex, op) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: op, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const wake = new THREE.Mesh(new THREE.PlaneGeometry(34, 110), wmat(wakeTex(), .6)); wake.rotation.x = -Math.PI / 2; wake.position.set(0, .16, -14.5 - 55); wake.renderOrder = 2; G.add(wake);
     const bow = new THREE.Mesh(new THREE.PlaneGeometry(13, 6.5), wmat(bowTex(), .65)); bow.rotation.x = -Math.PI / 2; bow.position.set(0, .17, 14.4 - 3.0); bow.renderOrder = 2; G.add(bow);
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(58, 36), Object.assign(new THREE.MeshBasicMaterial({ map: poolTex(), fog: false, side: THREE.DoubleSide }), AMB, { opacity: 0 })); pool.rotation.x = -Math.PI / 2; pool.position.set(0, .22, 0); pool.renderOrder = 3; G.add(pool);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(58, 36), Object.assign(new THREE.MeshBasicMaterial({ map: poolTex(), color: 0xffb468, fog: false, side: THREE.DoubleSide }), AMB, { opacity: 0 })); pool.rotation.x = -Math.PI / 2; pool.position.set(0, .22, 0); pool.renderOrder = 3; G.add(pool);
     /* Spiegelung: je Teilmesh ein gespiegeltes Gegenstück (Farbe + Eigenleuchten des Originals) */
     const ru = RU(), refls = [];
     for (const grp of [hull, wheel]) for (const m of grp.children.slice()) { if (!m.isMesh || !m.material.color) continue; const rm = new THREE.Mesh(m.geometry, reflMeshMat(ru, m.material.color)); rm.frustumCulled = false; rm.renderOrder = 3; grp.add(rm); refls.push({ src: m.material, mat: rm.material }) }
@@ -318,7 +329,7 @@
     const rb = new THREE.Points(bc.geometry, reflPtsMat(ru, .9)), rl = new THREE.Points(lc.geometry, reflPtsMat(ru, 2.4)), rn = new THREE.Points(neon.g, reflPtsMat(ru, 1.0));
     for (const p of [rb, rl, rn]) { p.frustumCulled = false; p.renderOrder = 6; lights.add(p) }
     G.scale.setScalar(K);
-    return { G, winMats, sm, lights, spot, beamMat, wheel, flags, pool, wake, bow, ru, refls, rpts: [rb, rl, rn], neon };
+    return { G, winMats, sm, lights, spot, beamMat, wheel, flags, pool, wake, bow, ru, refls, rpts: [rb, rl, rn], neon, neonB };
   }
 
   /* ---------- Fahrrinne: Mittellinie des Neue-Donau-Beckens aus dem Wasserraster ---------- */
@@ -395,21 +406,28 @@
     for (const f of S.flags) { const a = f.g.attributes.position, b = f.g.userData.base; for (let i = 0; i < a.count; i++) { const x = b[3 * i], k = x / f.w; a.setZ(i, Math.sin(x * 3.2 - t * 6.5 + b[3 * i + 1]) * .13 * k) } a.needsUpdate = true }
     const wn = night ? 1 : 0;
     S.winMats[0].emissiveIntensity = wn * 1.7; S.winMats[1].emissiveIntensity = wn * 1.0; S.sm.emissiveIntensity = wn * .9;
-    S.lights.visible = night; S.spot.visible = night; S.pool.material.opacity = wn * .55;
+    S.lights.visible = night; S.spot.visible = night; if (!night) S.pool.material.opacity = 0;
     S.wake.material.opacity = night ? .22 : .55; S.bow.material.opacity = night ? .25 : .6;
     S.wake.material.color.setHex(night ? 0x8e9cb2 : 0xffffff); S.bow.material.color.setHex(night ? 0x8e9cb2 : 0xffffff);
     if (night) { S.spot.rotation.y = Math.sin(t * .33) * .95 + Math.sin(t * .11) * .25; S.beamMat.uniforms.uK.value = .9 + .1 * Math.sin(t * 9) }
-    if (night) {                                          // LED-Animation: 4 Programme im Wechsel (je 12 s)
-      const N = S.neon, a = N.g.attributes.color.array, mode = Math.floor(t / 12) % 4, c = _c;
+    if (night) {                                          // LED-Animation: 6 Programme im Wechsel (je 8 s), kräftige Farben, Blitze, Funkeln
+      const N = S.neon, a = N.g.attributes.color.array, mode = Math.floor(t / 8) % 6, c = _c, beat = (t * 2) % 1, pulse = .55 + .45 * Math.max(0, Math.sin(t * 6.283 * 1.6));
+      const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) };
+      let hp = 0;
       for (let i = 0; i < N.N; i++) {
         const ph = N.ph[i], g = N.gid[i]; let h, l = .5, v = 1;
-        if (mode === 0) h = ph * .03 - t * .22 + g * .08;                                                   // Regenbogen läuft um das Schiff
-        else if (mode === 1) { const u = (((ph * 1.1 - t * 7) % 12) + 12) % 12; h = .55 + Math.floor((ph * 1.1 - t * 7) / 12) * .17; v = u < 4 ? 1 : .08 }   // Lauflicht
-        else if (mode === 2) { h = g * .12 + t * .08; v = .45 + .55 * Math.sin(t * 2.2 + g * .9) ** 2 }          // Decks atmen in versetzten Farben
-        else { const k = Math.floor(ph * .9 - t * 4); h = [0, .1, .33, .5, .8][((k % 5) + 5) % 5]; v = .35 + .65 * (((k % 2) + 2) % 2) }   // Wechselblinken
-        c.setHSL(((h % 1) + 1) % 1, 1, .5); a[3 * i] = c.r * v; a[3 * i + 1] = c.g * v; a[3 * i + 2] = c.b * v;
+        if (mode === 0) h = ph * .03 - t * .35 + g * .08;                                                   // Regenbogen läuft um das Schiff
+        else if (mode === 1) { const u = (((ph * 1.1 - t * 9) % 12) + 12) % 12; h = .55 + Math.floor((ph * 1.1 - t * 9) / 12) * .17; v = u < 5 ? 1 : .05 }   // Lauflicht
+        else if (mode === 2) { h = g * .12 + t * .12; v = .25 + .75 * Math.sin(t * 3 + g * .9) ** 2 }          // Decks pulsieren in versetzten Farben
+        else if (mode === 3) { const k = Math.floor(ph * .9 - t * 5); h = [0, .1, .33, .5, .8][((k % 5) + 5) % 5]; v = .12 + .88 * (((k % 2) + 2) % 2) }   // Wechselblinken
+        else if (mode === 4) { const k = Math.floor(t * 9); const r = hash(i * .37 + k * 3.1); h = hash(i + k) ; v = r > .78 ? 1 : .1; if (r > .96) l = .85 }   // Funkeln: zufällige Lichtpunkte, einzelne weiß
+        else { h = g * .17 + t * .25; v = (beat < .22 ? 1 : .22) * (.6 + .4 * Math.sin(ph * 2 - t * 8) ** 2) }   // Disco: Schlag im Takt, Welle darüber
+        c.setHSL(((h % 1) + 1) % 1, 1, l); a[3 * i] = c.r * v; a[3 * i + 1] = c.g * v; a[3 * i + 2] = c.b * v;
+        if (i === 0) hp = h;
       }
       N.g.attributes.color.needsUpdate = true;
+      S.pool.material.color.setHSL(((hp % 1) + 1) % 1, .95, .55); S.pool.material.opacity = .3 * pulse + .12;   // Lichtteppich im Wasser nimmt die LED-Farbe an
+      S.neonB.material.opacity = .04 + .04 * pulse;
     }
     /* Rauch: Weltkoordinaten, Wind aus Südwest */
     G.updateMatrixWorld();
