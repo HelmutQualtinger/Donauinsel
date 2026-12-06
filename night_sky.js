@@ -147,8 +147,8 @@
   }
 
   window.setNight = async function (on) {
-    if (on && !NS.ready) { if (NS.loading) return; $('bNight').textContent = 'Lade Himmel …'; await init() }
-    NS.on = on; controls.maxPolarAngle = THREE.MathUtils.degToRad(on ? 178 : 125); $('bNight').classList.toggle('on', on); $('bNight').textContent = 'Nacht'; $('nightRow').style.display = on ? 'flex' : 'none';
+    if (on && !NS.ready) { if (NS.loading) return; $('bNight').textContent = 'Lade Himmel …'; I18N.apply(); await init() }
+    NS.on = on; controls.maxPolarAngle = THREE.MathUtils.degToRad(on ? 178 : 125); $('bNight').classList.toggle('on', on); $('bNight').textContent = 'Nacht'; I18N.apply(); $('nightRow').style.display = on ? 'flex' : 'none';
     if (on) { sky.material.visible = false; NS.G.visible = true; refresh() }
     else if (NS.ready) {
       sky.material.visible = true; NS.G.visible = false; const s = NS.saved; sun.color.copy(s.sunC); sun.intensity = s.sunI; SUN.copy(s.SUN); sun.castShadow = true;
