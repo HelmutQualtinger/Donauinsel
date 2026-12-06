@@ -1366,7 +1366,7 @@ function updateHud(dt,pw){
   if(ergo.connected&&ergo.hr){$('hrBox').classList.remove('hidden');$('vHr').textContent=ergo.hr}
   orderUpdate(pw,.08);
   const r=rankOf().indexOf(me)+1;$('vRank').textContent=`${r}/${ents.length}`;
-  const t=me.fin?me.t:Math.max(0,tRace);$('vTime').textContent=`${Math.floor(t/60)}:${Math.floor(t%60).toString().padStart(2,'0')}`;
+  const tm=me.fin?me.t:Math.max(0,tRace);$('vTime').textContent=`${Math.floor(tm/60)}:${Math.floor(tm%60).toString().padStart(2,'0')}`;   // nicht 't' nennen: verdeckt die Übersetzungsfunktion t() weiter oben in dieser Funktion
   const dk=Math.max(0,Math.min(me.s,RS1)-RS0)/1000;$('vDist').textContent=`${dk.toFixed(2).replace('.',DEC())} / ${((RS1-RS0)/1000).toFixed(1).replace('.',DEC())} km`;
   $('vAlt').textContent=`${Math.round(me.r.g.position.y+YB)} m`;
   ents.forEach(e=>{e.dot.style.left=mini._pos(clamp((e.s-RS0)/(RS1-RS0),0,1))});
