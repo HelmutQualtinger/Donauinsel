@@ -5,7 +5,7 @@
   let built = false, FW = null, LS = null, on = true, last = 0;
   const UP = new THREE.Vector3(0, 1, 0), AMB = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false };
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const palettes = [[1, .25, .2], [1, .75, .2], [.3, 1, .4], [.3, .7, 1], [.9, .3, 1], [1, 1, .85], [1, .5, .15], [.2, 1, .9]];
+  const palettes = [[1, .04, .02], [1, .62, 0], [.04, 1, .12], [.02, .4, 1], [.85, .04, 1], [1, .02, .5], [1, .3, 0], [0, 1, .8]];   // gesättigte Reinfarben
 
   function waterLevelNear(x, z) {                      // Wasserspiegel (Szenen-y) am nächsten Wasserrasterpunkt; der Fluss hat Gefälle, ist also nicht überall y=0
     const i0 = Math.round((x - GX0) / STEP), j0 = Math.round((z - GZ0) / STEP);
@@ -59,7 +59,7 @@
       const v = sp * (kind < .25 ? 1 : (.55 + .45 * Math.random()));
       emit(F, x, y, z, dx * v, dy * v, dz * v, i % 2 ? c : c2, rnd(2.6, 3.8), 1.4, 22, 1);
     }
-    for (let i = 0; i < 26; i++) emit(F, x, y, z, rnd(-40, 40), rnd(-40, 40), rnd(-40, 40), [1, .9, .6], rnd(1.4, 2.8), .6, 14);   // Glitzern
+    for (let i = 0; i < 26; i++) emit(F, x, y, z, rnd(-40, 40), rnd(-40, 40), rnd(-40, 40), [1, .7, .15], rnd(1.4, 2.8), .6, 14);   // Glitzern
   }
   function stepFireworks(F, dt, t, tower, night, M) {
     const mu = M && M.on, P0 = mu ? Math.max(.3, Math.min(.9, M.period)) : 0;
@@ -86,7 +86,7 @@
       }
       V[k] *= d; V[k + 1] = V[k + 1] * d - F.grav[i] * dt; V[k + 2] *= d;
       P[k] += V[k] * dt; P[k + 1] += V[k + 1] * dt; P[k + 2] += V[k + 2] * dt;
-      const q = Math.max(0, F.life[i] / F.max[i]), f = Math.min(1, q * 3) * (.8 + .2 * Math.random()) * boost, w = Math.max(0, q * 2.2 - 1.2);   // w: weißglühend zu Beginn
+      const q = Math.max(0, F.life[i] / F.max[i]), f = Math.min(1, q * 3) * (.8 + .2 * Math.random()) * boost, w = Math.max(0, q * 2.2 - 1.2) * .3;   // w: nur leicht aufgehellt zu Beginn (Farbe bleibt gesättigt)
       C[k] = (B[k] + (1 - B[k]) * w) * f; C[k + 1] = (B[k + 1] + (1 - B[k + 1]) * w) * f; C[k + 2] = (B[k + 2] + (1 - B[k + 2]) * w) * f;
     }
     F.g.attributes.size.needsUpdate = true; F.pts.material.uniforms.uScale.value = F.refl.material.uniforms.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 2; F.refl.material.uniforms.uT.value = t; F.g.attributes.position.needsUpdate = true; F.g.attributes.color.needsUpdate = true;
@@ -128,9 +128,9 @@
       else if (m === 2) { const a = Math.sin(t * .8 + i * .5) * 1.1 * (i % 2 ? 1 : -1); dir.copy(d).multiplyScalar(Math.sin(a)).addScaledVector(UP, Math.cos(a)) }      // Schere entlang der Brücke
       else { const a = (i % 2 ? 1 : -1) * (.25 + .5 * (.5 + .5 * Math.sin(t * 1.6 + b.u * 3))); dir.copy(n).multiplyScalar(Math.sin(a)).addScaledVector(UP, Math.cos(a)) }  // Wellen
       dir.normalize(); b.o.quaternion.setFromUnitVectors(UP, dir);
-      col.setHSL(((i * .06 + t * .04 + hue0 + (m === 3 ? .5 : 0)) % 1 + 1) % 1, 1, .55);
+      col.setHSL(((i * .06 + t * .04 + hue0 + (m === 3 ? .5 : 0)) % 1 + 1) % 1, 1, .5);
       for (const [mesh, k, rf] of [[b.core, 1, b.rcore], [b.halo, .25, b.rhalo]]) {
-        mesh.scale.set(widen, LEN, widen); mesh.material.color.copy(col); if (k === 1) mesh.material.color.lerp(new THREE.Color(1, 1, 1), .5); mesh.material.opacity = (k === 1 ? .95 : .35) * boost;
+        mesh.scale.set(widen, LEN, widen); mesh.material.color.copy(col); if (k === 1) mesh.material.color.lerp(new THREE.Color(1, 1, 1), .12); mesh.material.opacity = (k === 1 ? .95 : .35) * boost;
         rf.scale.copy(mesh.scale); rf.material.uniforms.uC.value.copy(mesh.material.color); rf.material.uniforms.uOp.value = mesh.material.opacity * (k === 1 ? .35 : .12); rf.material.uniforms.uT.value = t;   // Spiegelung bewusst schwach
       }
     }
