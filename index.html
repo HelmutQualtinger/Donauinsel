@@ -67,7 +67,7 @@
     background:radial-gradient(ellipse at center,rgba(60,38,24,.55),rgba(18,12,8,.9))}
   .card{max-width:660px;width:92vw;padding:30px 36px;background:rgba(38,26,18,.92);border:1px solid var(--gold);border-radius:6px;margin:auto}
   .card h1{margin:0 0 4px;font-size:30px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase}
-  @media(max-width:600px){.card{padding:18px 16px}.card h1{font-size:22px}}
+  @media(max-width:600px),(max-height:520px){.card{padding:14px 16px}.card h1{font-size:20px}.card h2{font-size:11px;margin-bottom:8px}#start .card>p[data-i],#start .card>ul{display:none}}   /* Handy: Einleitung entfällt (steht in der Hilfe ?), Knöpfe bleiben erreichbar */
   .card h2{margin:0 0 18px;font-size:14px;font-weight:400;letter-spacing:.25em;color:var(--stone);opacity:.8}
   .card p,.card li{font-size:14px;line-height:1.55}
   .card ul{padding-left:18px;margin:8px 0 16px}
@@ -1435,6 +1435,7 @@ $('btnStartErgo').addEventListener('click',async()=>{await connectErgo();launch(
 
 /* ---------- Hauptschleife ---------- */
 let last=performance.now(),menuT=0;
+let menuQuiet=0;for(const ev of['scroll','touchstart','touchmove','wheel'])for(const id of['start','finish'])$(id).addEventListener(ev,()=>{menuQuiet=performance.now()+600},{passive:true});
 let autoQ=true,qCool=0;function setPR(v){PR=v;renderer.setPixelRatio(v);renderer.setSize(innerWidth,innerHeight)}
 let fpsN=0,fpsT=0,fpsA=0,fpsL=0,fpsL0=0,fpsMax=0,swayT=0;
 function loop(now){
@@ -1449,8 +1450,9 @@ function loop(now){
       menuT+=dt;const f=tf(TLEN*.5);const a=menuT*.05;
       camera.near=1;camera.far=14000;scene.fog.near=3500;scene.fog.far=13000;camera.fov=50;camera.updateProjectionMatrix();
       camera.position.set(f.x+Math.sin(a)*900,500,f.z+Math.cos(a)*900);camera.lookAt(f.x,0,f.z);sky.position.copy(camera.position);sky.scale.setScalar(12000/1500);
-      for(const c of chunksVis)c.obj.visible=true;
+      const mz=f.z;for(const c of chunksVis)c.obj.visible=Math.abs(c.z-mz)<2600;   // nur Umgebung der Menükamera (Handy: sonst Frames im Sekundenbereich → Scrollen hakt)
     }
+    if(now<menuQuiet)return;   // während des Scrollens im Menü nicht rendern
   }else if(!paused){
     update(dt);updateCamera(dt);updateHud(dt,getPower());updateLabels();
     const reach=camMode===2?7000:1400,cz=camera.position.z;
