@@ -63,9 +63,9 @@
   #views select{width:100%}
   #msg{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:96px;font-weight:700;
     color:var(--gold);text-shadow:0 3px 18px rgba(0,0,0,.6);pointer-events:none;letter-spacing:.08em}
-  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  .overlay{position:absolute;inset:0;display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;   /* Karte per margin:auto zentriert; ist sie höher als der Bildschirm, scrollt das Overlay */
     background:radial-gradient(ellipse at center,rgba(60,38,24,.55),rgba(18,12,8,.9))}
-  .card{max-width:660px;width:92vw;padding:30px 36px;background:rgba(38,26,18,.92);border:1px solid var(--gold);border-radius:6px;box-sizing:border-box;max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+  .card{max-width:660px;width:92vw;padding:30px 36px;background:rgba(38,26,18,.92);border:1px solid var(--gold);border-radius:6px;margin:auto}
   .card h1{margin:0 0 4px;font-size:30px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase}
   @media(max-width:600px){.card{padding:18px 16px}.card h1{font-size:22px}}
   .card h2{margin:0 0 18px;font-size:14px;font-weight:400;letter-spacing:.25em;color:var(--stone);opacity:.8}
