@@ -69,8 +69,10 @@
     // gespeicherten Zustand laden
     try {
       const s = JSON.parse(localStorage.getItem(key(id)) || 'null');
-      if (s) { if (s.moved) { p.style.left = s.l; p.style.top = s.t; p.style.right = 'auto'; p.style.bottom = 'auto'; p.style.transform = 'none'; p.dataset.moved = '1' } if (s.min) setMin(true) }
+      if (s) { if (s.moved && (parseFloat(s.l) > innerWidth - 80 || parseFloat(s.t) > innerHeight - 40 || parseFloat(s.l) < -50 || parseFloat(s.t) < -5)) { s.moved = false; localStorage.removeItem(key(id)) }   // gespeicherte Position liegt außerhalb des Bildschirms (z. B. anderes Fenster/Handy) → Standardplatz
+        if (s.moved) { p.style.left = s.l; p.style.top = s.t; p.style.right = 'auto'; p.style.bottom = 'auto'; p.style.transform = 'none'; p.dataset.moved = '1' } if (s.min) setMin(true) }
     } catch (e) { }
   }
+  setInterval(() => { for (const [id] of DEFS) { const p = document.getElementById(id); if (p && p.dataset.moved === '1' && p.offsetWidth) clampPos(p) } }, 1500);   // Panels erscheinen später (hidden → sichtbar): immer in den sichtbaren Bereich holen
   addEventListener('resize', () => { for (const [id] of DEFS) { const p = document.getElementById(id); if (p && p.dataset.moved === '1') clampPos(p) } });
 })();
