@@ -397,7 +397,7 @@
     const cp = camera.position, d = Math.hypot(cp.x - p[0], cp.z - p[1]);
     const vis = d < 4500; G.visible = vis; for (const pf of S.smoke) if (!vis) pf.sp.visible = false;
     if (!vis) return;
-    S.wheel.rotation.x -= dt * 2.1;
+    S.wheel.rotation.x += dt * 2.1;   // Unterseite läuft nach hinten (−Z), Bug = +Z
     const el = Math.atan2(cp.y - wl, Math.max(d, 1)), ef = Math.max(0, Math.min(1, 1.25 - el / .9)), RUu = S.ru;
     RUu.uWL.value = wl; RUu.uT.value = t; RUu.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 2; RUu.uLit.value = night ? .1 : 1;
     RUu.uOp.value = (night ? .6 : .05) * ef; RUu.uW.value = night ? 1 : 3.5;
