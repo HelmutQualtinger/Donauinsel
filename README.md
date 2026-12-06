@@ -20,6 +20,7 @@ Live-Version: https://helmutqualtinger.github.io/Donauinsel/
 - **Steigung/Widerstand:** echte Steigung aus dem Höhenmodell plus „Zusatzwiderstand“ (0–10 %) werden im Spiel berechnet. Ans Gerät geht eine **Zielwiderstandsstufe** (FTMS `0x04`). Maßgeblich ist die vom Gerät **gemeldete** Stufe (sie liegt beim FITSHOW eine Stufe unter der gesendeten, das Spiel lernt den Versatz selbst): in der Ebene Stufe 11, ab +6 % Steigung 14, ab −3 % Gefälle 8, dazwischen linear; Änderung höchstens 1 Stufe je 1,5 s; Begrenzung im Feld „Widerstandsstufe am Gerät“ (Standard 8 bis 14). Im Log: `widerstand_gesendet_stufe`, `widerstand_geraet_stufe` und `vorgabe_w` (Vorgabeleistung am Regler).
 - **Automatische Widerstandsregelung nach Trittfrequenz:** unter 60 U/min wird der Widerstand gesenkt, bis sie wieder ≥ 65 liegt; über 95 U/min wird er erhöht (bis +8 %), bis sie wieder ≤ 90 liegt. Im Normalbereich kehrt er langsam zum Sollwert zurück. Angezeigt im Ergometer-Panel („· −x % Entlastung" bzw. „· +x % mehr").
 - **Gewicht** (Fahrer + Rad, 40–200 kg) im Ergometer-Panel; gilt für alle Fahrer gleich und wird gespeichert.
+- **Schiff und Klappbrücken:** der Raddampfer „Danube Queen“ begleitet dich auf dem Wasser über die ganze Insel von Nord nach Süd. Wo er eine Brücke kreuzt, klappt die Fahrbahn auf, sobald er sich nähert, und schließt wieder, wenn er durch ist.
 - Anzeigen: Tacho mit Watt, U/min, Steigung, **kumulierten kcal** (Arbeit / (4,184 · 24 % Wirkungsgrad)) und Puls; Rangliste mit Watt, FTP und Zeit-/Streckenabstand.
 
 ## Mitfahrer

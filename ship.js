@@ -1,11 +1,11 @@
-/* Mississippi-Raddampfer („Danube Queen“, Modell 30 m × K=3 = 90 m) in der östlichen Fahrrinne (Donau) nördlich der Nordbrücke bis zur Jedleseer Brücke.
-   Fährt als Rennbahn-Schleife (Hinfahrt rechts, Rückfahrt rechts, Wendebögen an den Enden) entlang der aus dem Wasserraster ermittelten Flussmitte.
+/* Mississippi-Raddampfer („Danube Queen“, Modell 30 m × K=3 = 90 m) auf der Schifffahrtsrinne (kanal.js) entlang der ganzen Donauinsel.
+   Folgt dem Fahrer (seitlich daneben, leicht voraus) von Nord nach Süd; Brückenklappen (bridgeLeaves, von buildBridges) öffnen vor dem Schiff und schließen danach.
    Tags weiß/rot, nachts beleuchtet: leuchtende Fenster, Lichterketten, Laternen, Positionslichter, Suchscheinwerfer, Lichtteppich auf dem Wasser.
    Eigene Animationsschleife; wartet, bis die Welt gebaut ist. Lokales Schiffssystem: +Z = Bug, +X = Steuerbord, y = 0 Wasserlinie. */
 (function () {
   const AMB = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false };
-  const K = 3, S0 = 150, S1 = 1050, R = 50, SPEED = 8.33;                // 30 km/h, gleiche Richtung wie die Radfahrer (Nord → Süd)         // Strecke von s=S0 bis S1 (m ab Nordbrücke), Wenderadius, Tempo
-  let built = false, last = 0, ship = null, CL = null, wlLast = 0, U = (S1 - S0) + Math.PI * R;     // Start am Nordende, Fahrt nach Süden
+  const K = 3, VMAX = 24, LEAD = 20;                // 30 km/h, gleiche Richtung wie die Radfahrer (Nord → Süd)         // Strecke von s=S0 bis S1 (m ab Nordbrücke), Wenderadius, Tempo
+  let built = false, last = 0, ship = null, CL = null, wlLast = 0, U = 0, vNow = 0;     // Start am Nordende, Fahrt nach Süden
 
   /* ---------- Texturen ---------- */
   function cv(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t }
@@ -333,31 +333,8 @@
   }
 
   /* ---------- Fahrrinne: Mittellinie des Neue-Donau-Beckens aus dem Wasserraster ---------- */
-  function centerline() {
-    const water = (i, j) => { const k = j * NX + i; return CLS[k] !== 255 && Hf[k] < -.3 };
-    let cx = 200; const pts = [];
-    for (let z = -4950; z >= -6180; z -= 24) {
-      const j = Math.round((z - GZ0) / STEP); let best = null, st = -1;
-      for (let i = 0; i <= NX; i++) {
-        const w = i < NX && water(i, j);
-        if (w && st < 0) st = i;
-        if (!w && st >= 0) { const x0 = GX0 + st * STEP, x1 = GX0 + i * STEP; if (x1 - x0 >= 64) { const c = (x0 + x1) / 2; if (!best || Math.abs(c - cx) < Math.abs(best - cx)) best = c } st = -1 }
-      }
-      if (best !== null && Math.abs(best - cx) < 90) cx = best; pts.push([cx, z]);
-    }
-    for (let p = 0; p < 4; p++) for (let i = 1; i < pts.length - 1; i++) pts[i][0] = (pts[i - 1][0] + pts[i][0] * 2 + pts[i + 1][0]) / 4;
-    let s = 0; return pts.map((p, i) => { if (i) s += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); return { x: p[0], z: p[1], s } });
-  }
-  function cAt(s) {
-    const n = CL.length; s = Math.max(0, Math.min(CL[n - 1].s - 1e-3, s)); let i = 0; while (i < n - 2 && CL[i + 1].s <= s) i++;
-    const a = CL[i], b = CL[i + 1], t = (s - a.s) / (b.s - a.s); return [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t];
-  }
-  function posAt(u) {                                   // Position auf der Schleife (Rennbahn), u in m
-    const Lg = S1 - S0, A = Math.PI * R, P = 2 * Lg + 2 * A; u = ((u % P) + P) % P; let s, off;
-    if (u < Lg) { s = S0 + u; off = R } else if (u < Lg + A) { const f = (u - Lg) / R; s = S1 + R * Math.sin(f); off = R * Math.cos(f) }
-    else if (u < 2 * Lg + A) { s = S1 - (u - Lg - A); off = -R } else { const f = (u - 2 * Lg - A) / R; s = S0 - R * Math.sin(f); off = -R * Math.cos(f) }
-    const c = cAt(s), a = cAt(s - 10), b = cAt(s + 10); let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
-    return [c[0] - tz * off, c[1] + tx * off];            // rechts von Norden-Fahrtrichtung = (-tz, tx)
+  function posAt(sc) {                                  // Position und Kurs auf der Schifffahrtsrinne (kanal.js), sc = Bogenlänge
+    return shipCAt(sc);
   }
   function wlAt(x, z) {
     const i = Math.round((x - GX0) / STEP), j = Math.round((z - GZ0) / STEP);
@@ -375,11 +352,15 @@
     return puffs;
   }
 
+  function target() {                                  // Soll-Position: seitlich neben dem Fahrer (leicht voraus)
+    if (typeof me === 'undefined' || !me || typeof tf !== 'function') return 0;
+    return shipSAtZ(tf(me.s).z + LEAD);
+  }
   function tryBuild() {
     if (typeof scene === 'undefined' || typeof world === 'undefined' || !world || !CLS || !Hf || typeof mergeGeo !== 'function') return;
-    CL = centerline(); if (CL.length < 20) { built = true; return }
+    CL = shipChannel(); if (CL.length < 20) { built = true; return }
     const o = buildShip(); ship = o; ship.smoke = buildSmoke(); scene.add(o.G);
-    const p = posAt(0); wlLast = 0; wlAt(p[0], p[1]); o.G.position.set(p[0], wlLast, p[1]);
+    U = target(); const p = posAt(U); wlLast = 0; wlAt(p[0], p[1]); o.G.position.set(p[0], wlLast, p[1]);
     built = true;
   }
 
@@ -389,15 +370,26 @@
     const dt = Math.min(.05, (now - last) / 1000); last = now; if (!built) { tryBuild(); return }
     if (!ship) return;
     const t = now / 1000, S = ship, G = S.G, night = typeof nightOn === 'function' && nightOn();
-    U += SPEED * dt;
-    const p = posAt(U), q = posAt(U + 1.5), wl = wlAt(p[0], p[1]);
+    {                                                   // folgt dem Fahrer über die ganze Insel; Brücken vor dem Schiff müssen offen sein
+      const T = target(); let v;
+      if (Math.abs(T - U) > 400) { U = T; v = 0 }          // Neustart/Sprung: direkt nachziehen
+      else { v = Math.max(0, Math.min(VMAX, (T - U) * 1.2)); for (const L of bridgeLeaves) if (L.s > U - 5 && U + v * dt > L.s - 75 && L.open < .98) v = Math.max(0, Math.min(v, (L.s - 75 - U) * 2)) }
+      U += v * dt; vNow += (v - vNow) * Math.min(1, dt * 2);
+      for (const L of bridgeLeaves) {
+        const d = L.s - U, want = d > -85 && d < 220 ? 1 : 0;
+        L.open += Math.max(-dt * .4, Math.min(dt * .4, want - L.open));
+        const ang = L.open * 1.35;
+        L.a.rotation.z = L.a.userData.al + ang; L.b.rotation.z = L.b.userData.al + ang;
+      }
+    }
+    const p = posAt(U), q = posAt(U + 15), wl = wlAt(p[0], p[1]);
     G.position.set(p[0], wl + Math.sin(t * .8) * .035, p[1]);
     const yaw = Math.atan2(q[0] - p[0], q[1] - p[1]); let dy = yaw - G.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); G.rotation.y += dy * Math.min(1, dt * 4);
     G.rotation.x = Math.sin(t * .55 + 1) * .005; G.rotation.z = Math.sin(t * .7) * .008 - dy * .6;
     const cp = camera.position, d = Math.hypot(cp.x - p[0], cp.z - p[1]);
     const vis = d < 4500; G.visible = vis; for (const pf of S.smoke) if (!vis) pf.sp.visible = false;
     if (!vis) return;
-    S.wheel.rotation.x += dt * 2.1;   // Unterseite läuft nach hinten (−Z), Bug = +Z
+    S.wheel.rotation.x += dt * .25 * vNow;   // Unterseite läuft nach hinten (−Z), Bug = +Z
     const el = Math.atan2(cp.y - wl, Math.max(d, 1)), ef = Math.max(0, Math.min(1, 1.25 - el / .9)), RUu = S.ru;
     RUu.uWL.value = wl; RUu.uT.value = t; RUu.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 2; RUu.uLit.value = night ? .1 : 1;
     RUu.uOp.value = (night ? .6 : .05) * ef; RUu.uW.value = night ? 1 : 3.5;
@@ -440,5 +432,6 @@
       pf.sp.material.color.setHex(night ? 0x2c2a2c : 0x8a8a88);
     }
   }
+  window.shipDbg = () => ({ U, vNow });
   requestAnimationFrame(loop);
 })();

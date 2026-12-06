@@ -215,6 +215,7 @@
 <script src="OrbitControls.js"></script>
 <script src="i18n.js?v=8"></script>
 <script src="vienna_models.js?v=5"></script>
+<script src="kanal.js?v=1"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -543,11 +544,17 @@ function buildBridges(){
   const bays=[],lampC=new Map();
   const topG={0:{p:[],u:[],i:[]},1:{p:[],u:[],i:[]},2:{p:[],u:[],i:[]}},stG={p:[],u:[],i:[]};
   for(let k=0;k<NBR;k++){
-    const a=off[k],e=off[k+1],n=e-a;if(n<2)continue;
+    const a=off[k],e=off[k+1];let n=e-a;if(n<2)continue;
     const w=W[k]/10,hw=w/2+.4,grp=GRP[k];
     const px=[],pz=[],cum=[0];
     for(let i=a;i<e;i++){px.push(xy[2*i]);pz.push(xy[2*i+1]);if(i>a)cum.push(cum[cum.length-1]+Math.hypot(px[px.length-1]-px[px.length-2],pz[pz.length-1]-pz[pz.length-2]))}
     const L=cum[cum.length-1];if(L<5)continue;
+    /* Klappbrücke: kreuzt die Schifffahrtsrinne (ship.js) die Brücke, wird die Fahrbahn auf ±HALF m um die Kreuzung herausgeschnitten und durch zwei Klappen ersetzt */
+    const HALF=22;let cutA=-1,cutB=-1,cutD=0,cutS=0;
+    if(window.shipCross){const cr=shipCross(px,pz,cum);
+      if(cr&&cr.cosb<.42&&cr.d>HALF+6&&cr.d<L-HALF-6){
+        const ins=(d)=>{let i=1;while(i<px.length-1&&cum[i]<d)i++;const t=(d-cum[i-1])/Math.max(1e-6,cum[i]-cum[i-1]);px.splice(i,0,px[i-1]+(px[i]-px[i-1])*t);pz.splice(i,0,pz[i-1]+(pz[i]-pz[i-1])*t);cum.splice(i,0,d);return i};
+        cutB=ins(cr.d+HALF);cutA=ins(cr.d-HALF);cutB++;n=px.length;cutD=cr.d;cutS=cr.s}}
     const e0=hAt(px[0],pz[0]),e1=hAt(px[n-1],pz[n-1]);
     const clear=grp===2?8:14,Lr=Math.min(260,L*.35);
     const deck=cum.map((d)=>{const t=d/L;return e0+(e1-e0)*t+clear*smooth(Math.min(d,L-d)/Lr)});
@@ -561,18 +568,20 @@ function buildBridges(){
     const C=(i,o,dy)=>[px[i]+(-tz_[i])*o,deck[i]+dy,pz[i]+tx_[i]*o];
     const strip=(G,A,B,uA,uB,vf)=>{const s0=G.p.length/3;
       for(let i=0;i<n;i++){G.p.push(...A(i),...B(i));G.u.push(uA(i),vf(i),uB(i),vf(i))}
-      for(let i=0;i<n-1;i++){const q=s0+i*2;G.i.push(q,q+1,q+2,q+1,q+3,q+2)}};
+      for(let i=0;i<n-1;i++){if(i>=cutA&&i<cutB)continue;const q=s0+i*2;G.i.push(q,q+1,q+2,q+1,q+3,q+2)}};
     strip(T,i=>C(i,-hw,0),i=>C(i,hw,0),()=>0,()=>1,i=>cum[i]/16);
     const wall=(oA,yA,oB,yB)=>{const s0=S.p.length/3;const hgt=(Math.abs(yB-yA)+Math.abs(oB-oA))/6;
       for(let i=0;i<n;i++){S.p.push(...C(i,oA,yA),...C(i,oB,yB));S.u.push(cum[i]/6,0,cum[i]/6,hgt)}
-      for(let i=0;i<n-1;i++){const q=s0+i*2;S.i.push(q,q+1,q+2,q+1,q+3,q+2)}};
+      for(let i=0;i<n-1;i++){if(i>=cutA&&i<cutB)continue;const q=s0+i*2;S.i.push(q,q+1,q+2,q+1,q+3,q+2)}};
     for(const sgn of[-1,1]){wall(sgn*hw,-2.0,sgn*hw,.95);wall(sgn*hw,.95,sgn*(hw-.55),.95);wall(sgn*(hw-.55),.95,sgn*(hw-.55),0)}
     wall(-hw,-2.0,hw,-2.0);
     for(const sgn of[-1,1]){wall(sgn*hw,-.55,sgn*(hw+.4),-.55);wall(sgn*(hw+.4),-.55,sgn*(hw+.4),.15);wall(sgn*(hw+.4),.15,sgn*hw,.15);wall(sgn*(hw-.55),.95,sgn*(hw-.55),1.12);wall(sgn*(hw-.55),1.12,sgn*hw,1.12)}   // Gesims + Brüstungsabdeckung
     const pt=(d)=>{let i=1;while(i<n-1&&cum[i]<d)i++;const t=(d-cum[i-1])/Math.max(1e-6,cum[i]-cum[i-1]);return[px[i-1]+(px[i]-px[i-1])*t,pz[i-1]+(pz[i]-pz[i-1])*t,deck[i-1]+(deck[i]-deck[i-1])*t,tx_[i],tz_[i]]};
     let bestPh=0,bestC=1e9;
     for(let ph=0;ph<36;ph+=3){let c=0;for(let d=ph+18;d<L;d+=36){const p=pt(Math.min(d,L));if(distTrack(p[0],p[1])<hw+3)c++}if(c<bestC){bestC=c;bestPh=ph}}
+    if(cutA>=0)bestPh=((cutD-18)%36+36)%36;   // ein Joch genau auf der Kreuzung (wird weggelassen)
     for(let d=bestPh+18;d<L;d+=36){
+      if(cutA>=0&&Math.abs(d-cutD)<6)continue;
       const p=pt(d);const g0=hAt(p[0],p[1]);const bottom=Math.min(g0-1.5,-2.5);const Hh=p[2]-2.0-bottom;if(Hh<3)continue;
       const ang=Math.atan2(-p[4],p[3]),zs=Math.max(5,w*.8),kk=Hh/20;
       // Durchfahrt: Pfeiler (|u|>12,5 m) dürfen nie auf der gelben Strecke stehen; im Bogen mind. 3,5 m lichte Höhe über der Strecke. Sonst Joch weglassen.
@@ -584,8 +593,15 @@ function buildBridges(){
       bayRecs.push({x:p[0],z:p[1],tx:p[3],tz:p[4],zs,kk,bottom});
       _o.position.set(p[0],bottom,p[1]);_o.rotation.set(0,ang,0);_o.scale.set(1,Hh/20,Math.max(5,w*.8));_o.updateMatrix();bays.push(_o.matrix.clone());
     }
-    for(let d=24,li=0;d<L-10;d+=36,li++){const p=pt(d),sgn=li%2?1:-1,lx=p[0]-p[4]*sgn*(hw-.3),lz=p[1]+p[3]*sgn*(hw-.3);   // Laternen abwechselnd links/rechts
+    for(let d=24,li=0;d<L-10;d+=36,li++){if(cutA>=0&&Math.abs(d-cutD)<HALF+3)continue;const p=pt(d),sgn=li%2?1:-1,lx=p[0]-p[4]*sgn*(hw-.3),lz=p[1]+p[3]*sgn*(hw-.3);   // Laternen abwechselnd links/rechts
       const kz=Math.floor((lz-GZ0)/(STEP*CHROWS));let c=lampC.get(kz);if(!c)lampC.set(kz,c={m:[],z:lz});c.m.push(MX(lx,p[2]+.95,lz))}
+    if(cutA>=0){const dx=px[cutB]-px[cutA],dz=pz[cutB]-pz[cutA],tl=Math.hypot(dx,dz)||1,tx=dx/tl,tz=dz/tl,LA=tl/2,dm=(deck[cutA]+deck[cutB])/2;
+      const mk=(i,sg)=>{const g=new THREE.Group(),W2=hw*2,par=new THREE.BoxGeometry(LA,1.12,.55);
+        const slab=new THREE.Mesh(new THREE.BoxGeometry(LA,2,W2+.8),bm);slab.position.set(LA/2,-1,0);
+        const top=new THREE.Mesh(new THREE.PlaneGeometry(LA,W2),topM[grp]);top.rotation.x=-Math.PI/2;top.position.set(LA/2,.03,0);
+        g.add(slab,top);for(const z of[-1,1]){const m=new THREE.Mesh(par,bm);m.position.set(LA/2,.56,z*(hw-.275));g.add(m)}
+        g.position.set(px[i],deck[i],pz[i]);g.userData={th:-Math.atan2(sg*tz,sg*tx),al:Math.atan2(dm-deck[i],LA)};g.rotation.set(0,g.userData.th,g.userData.al);add(g);return g};
+      bridgeLeaves.push({a:mk(cutA,1),b:mk(cutB,-1),s:cutS,open:0,name:SC.bridgeNames[k]||''})}
     const mid=pt(L/2);bridgeInfo.push({x:mid[0],z:mid[1],y:mid[2],L,w,grp,name:SC.bridgeNames[k]||''});
   }
   for(const g of[0,1,2]){const G=topG[g];if(!G.i.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(G.u,2));geo.setIndex(G.i);geo.computeVertexNormals();
@@ -870,7 +886,7 @@ function buildLandmarks(){
 let RS0=0,RS1=0,PLACES=[];
 function buildWorld(){
   if(world){scene.remove(world)}
-  world=new THREE.Group();scene.add(world);chunksVis.length=0;waterTex.length=0;waterMats.length=0;bridgeInfo.length=0;bridgeDecks.length=0;bayRecs.length=0;sites.length=0;
+  world=new THREE.Group();scene.add(world);chunksVis.length=0;waterTex.length=0;waterMats.length=0;bridgeInfo.length=0;bridgeDecks.length=0;bayRecs.length=0;if(window.bridgeLeaves)bridgeLeaves.length=0;sites.length=0;
   rng=mulberry32(2024);makeTextures();
   buildTrackHash();
   buildTerrain();buildTrack();buildRoads();buildBuildings();buildBridges();buildTrees();buildArches();buildBanners();buildRuins();buildLandmarks();buildVienna();
@@ -1488,7 +1504,7 @@ requestAnimationFrame(loop);
 <script src="night_sky.js?v=15"></script>
 <script src="music.js?v=13"></script>
 <script src="shows.js?v=21"></script>
-<script src="ship.js?v=11"></script>
+<script src="ship.js?v=13"></script>
 <script src="fuchs_figur.js?v=20"></script>
 <script src="bikelights.js?v=5"></script>
 <script src="aura.js?v=3"></script>
