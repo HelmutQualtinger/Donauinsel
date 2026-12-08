@@ -4,7 +4,7 @@
    Eigene Animationsschleife; wartet, bis die Welt gebaut ist. Lokales Schiffssystem: +Z = Bug, +X = Steuerbord, y = 0 Wasserlinie. */
 (function () {
   const AMB = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false };
-  const K = 3, VMAX = 24, LEAD = 20;                // 30 km/h, gleiche Richtung wie die Radfahrer (Nord → Süd)         // Strecke von s=S0 bis S1 (m ab Nordbrücke), Wenderadius, Tempo
+  const K = 3, VMAX = 40, LEAD = 30;                // 30 km/h, gleiche Richtung wie die Radfahrer (Nord → Süd)         // Strecke von s=S0 bis S1 (m ab Nordbrücke), Wenderadius, Tempo
   let built = false, last = 0, ship = null, CL = null, wlLast = 0, U = 0, vNow = 0;     // Start am Nordende, Fahrt nach Süden
 
   /* ---------- Texturen ---------- */
@@ -373,7 +373,7 @@
     {                                                   // folgt dem Fahrer über die ganze Insel; Brücken vor dem Schiff müssen offen sein
       const T = target(); let v;
       if (Math.abs(T - U) > 400) { U = T; v = 0 }          // Neustart/Sprung: direkt nachziehen
-      else { v = Math.max(0, Math.min(VMAX, (T - U) * 1.2)); for (const L of bridgeLeaves) if (L.s > U - 5 && U + v * dt > L.s - 75 && L.open < .98) v = Math.max(0, Math.min(v, (L.s - 75 - U) * 2)) }
+      else { v = Math.max(0, Math.min(VMAX, (T - U) * 6)); for (const L of bridgeLeaves) if (L.s > U - 5 && U + v * dt > L.s - 75 && L.open < .98) v = Math.max(0, Math.min(v, (L.s - 75 - U) * 2)) }
       U += v * dt; vNow += (v - vNow) * Math.min(1, dt * 2);
       for (const L of bridgeLeaves) {
         const d = L.s - U, want = d > -85 && d < 220 ? 1 : 0;

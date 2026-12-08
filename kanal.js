@@ -12,13 +12,17 @@
     let cx = f0.x + 100; const pts = [];
     for (let z = f0.z; z <= zEnd; z += DZ) {
       const j = Math.round((z - GZ0) / STEP); if (j < 0 || j >= NZ) break;
-      let best = null, st = -1;
+      let run = null, rd = 1e9, st = -1;                 // Wasserlauf (≥ 64 m breit), in dem cx liegt bzw. der cx am nächsten ist
       for (let i = 0; i <= NX; i++) {
         const w = i < NX && water(i, j);
         if (w && st < 0) st = i;
-        if (!w && st >= 0) { const x0 = GX0 + st * STEP, x1 = GX0 + i * STEP; if (x1 - x0 >= 64) { const c = (x0 + x1) / 2; if (!best || Math.abs(c - cx) < Math.abs(best - cx)) best = c } st = -1 }
+        if (!w && st >= 0) { const x0 = GX0 + st * STEP, x1 = GX0 + i * STEP; if (x1 - x0 >= 64) { const d = cx < x0 ? x0 - cx : cx > x1 ? cx - x1 : 0; if (d < rd) { rd = d; run = [x0, x1] } } st = -1 }
       }
-      if (best !== null && Math.abs(best - cx) < 90) cx = best;
+      if (run && rd < 120) {                              // bleibt immer im Wasser: zur Mitte des Laufs, höchstens 14 m je Zeile, ≥ 32 m vom Ufer
+        let tg = (run[0] + run[1]) / 2; if (run[1] - run[0] > 420) tg = cx;   // zusammengelaufene Breitstelle: nicht neu zentrieren
+        tg = Math.max(run[0] + 40, Math.min(run[1] - 40, tg));
+        cx += Math.max(-14, Math.min(14, tg - cx)); cx = Math.max(run[0] + 32, Math.min(run[1] - 32, cx));
+      }
       pts.push([cx, z]);
     }
     for (let p = 0; p < 6; p++) for (let i = 1; i < pts.length - 1; i++) pts[i][0] = (pts[i - 1][0] + pts[i][0] * 2 + pts[i + 1][0]) / 4;
