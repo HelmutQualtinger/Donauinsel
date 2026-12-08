@@ -380,12 +380,19 @@ function mat(map,opts={}){return new THREE.MeshStandardMaterial(Object.assign({m
 function add(o){world.add(o);return o}
 const _o=new THREE.Object3D();
 function MX(x,y,z,sx=1,sy=sx,sz=sx,ry=0){_o.position.set(x,y,z);_o.rotation.set(0,ry,0);_o.scale.set(sx,sy,sz);_o.updateMatrix();return _o.matrix.clone()}
-const chunksVis=[];
+const chunksVis=[],_fm=new THREE.Matrix4(),_fi=new THREE.Matrix4(),_fr=new THREE.Frustum();
+const shadowNear=(sp,t)=>Math.hypot(sp.center.x-t.x,sp.center.y-t.y,sp.center.z-t.z)<sp.radius+170;
 function instChunk(geo,m,mats,colors,cz,cast=true){
   const im=new THREE.InstancedMesh(geo,m,mats.length);
   mats.forEach((mx,i)=>{im.setMatrixAt(i,mx);if(colors)im.setColorAt(i,colors[i])});
   im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;
-  im.castShadow=cast;im.receiveShadow=true;im.frustumCulled=false;add(im);chunksVis.push({obj:im,z:cz});return im;
+  im.castShadow=cast;im.receiveShadow=true;im.frustumCulled=false;add(im);
+  /* Hüllkugel des ganzen Abschnitts (three r14x kennt keine für InstancedMesh) → eigenes Frustum-Culling und Schatten nur nahe der Sonnen-Schattenbox */
+  if(!geo.boundingSphere)geo.computeBoundingSphere();
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,sc=1;
+  for(const mx of mats){const e=mx.elements;x0=Math.min(x0,e[12]);x1=Math.max(x1,e[12]);y0=Math.min(y0,e[13]);y1=Math.max(y1,e[13]);z0=Math.min(z0,e[14]);z1=Math.max(z1,e[14]);sc=Math.max(sc,Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))}
+  const sph=mats.length?new THREE.Sphere(new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2+geo.boundingSphere.radius*sc+2):null;
+  chunksVis.push({obj:im,z:cz,sph,cast});return im;
 }
 function box(w,h,d,m,x,y,z,ry=0){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.rotation.y=ry;b.castShadow=b.receiveShadow=true;return add(b)}
 function cyl(rt,rb,h,m,x,y,z,seg=16){const c=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);c.position.set(x,y,z);c.castShadow=c.receiveShadow=true;return add(c)}
@@ -612,7 +619,8 @@ function buildBridges(){
     const lan=new THREE.BoxGeometry(.32,.45,.32);lan.translate(0,3.3,0);const base=new THREE.CylinderGeometry(.2,.26,.5,8);base.translate(0,.25,0);
     const lm=new THREE.MeshStandardMaterial({color:0x2a2520,roughness:.5,metalness:.6}),gm=new THREE.MeshStandardMaterial({color:0xffe2a0,emissive:0xffc060,emissiveIntensity:.9,roughness:.4});
     for(const c of lampC.values()){instChunk(mergeGeo([pole,arm,base]),lm,c.m,null,c.z);instChunk(lan,gm,c.m,null,c.z,false)}}
-  if(bays.length){const im=new THREE.InstancedMesh(sg,bm,bays.length);bays.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.frustumCulled=false;add(im)}
+  {const byc=new Map();for(const m of bays){const z=m.elements[14],k=Math.floor((z-GZ0)/(STEP*CHROWS));let c=byc.get(k);if(!c)byc.set(k,c={m:[],z});c.m.push(m)}   // Joche je Abschnitt (Culling)
+    for(const c of byc.values())instChunk(sg,bm,c.m,null,c.z)}
 }
 /* Entwicklung: prüft die Strecke auf Brücken-Durchfahrten (lichte Höhe unter Fahrbahn, Pfeiler auf der Strecke) */
 window.routeCheck=function(step=1.5){
@@ -1276,7 +1284,7 @@ function downloadLog(){
   if(!LOG.length){$('msg').textContent=t('Noch keine Daten – Log füllt sich ab dem Start im Sekundentakt');setTimeout(()=>{if(state!=='countdown')$('msg').textContent=''},2500);return}
   const d=new Date(),p2=v=>String(v).padStart(2,'0'),name=`donauinsel_log_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.csv`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+logCsv()],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
-/* Rangliste: alle Fahrer nach Strecke, mit Leistung (KI: aus Tempo und Steigung geschätzt), FTP (du: 200 W; KI: Leistung ihres Grundtempos in der Ebene)
+/* Rangliste: alle Fahrer nach Strecke, mit Leistung (KI: aus Tempo und Steigung geschätzt), FTP (du: Vorgabeleistung am Regler; KI: Leistung ihres Grundtempos in der Ebene)
    sowie Zeit- und Streckenabstand zu dir (+ = vor dir, − = hinter dir). Die Zeit kommt aus den Spuren [Rennzeit, Strecke] jedes Fahrers. */
 const pOf=(v,g,m=MASS)=>(.192*v*v*v+m*.04905*v+m*9.81*g*v)/.975;
 function tAtS(tr,s){if(!tr.length)return 0;if(s<=tr[0][1])return tr[0][0];if(s>=tr[tr.length-1][1])return tr[tr.length-1][0];
@@ -1475,7 +1483,11 @@ function loop(now){
   }else if(!paused){
     update(dt);updateCamera(dt);updateHud(dt,getPower());updateLabels();
     const reach=camMode===2?7000:1400,cz=camera.position.z;
-    for(const c of chunksVis)c.obj.visible=Math.abs(c.z-cz)<reach;
+    camera.updateMatrixWorld();_fm.multiplyMatrices(camera.projectionMatrix,_fi.copy(camera.matrixWorld).invert());_fr.setFromProjectionMatrix(_fm);
+    const st=sun.target.position;
+    for(const c of chunksVis){const o=c.obj,sp=c.sph;
+      o.visible=Math.abs(c.z-cz)<reach&&(!sp||_fr.intersectsSphere(sp));
+      o.castShadow=c.cast&&(!sp||shadowNear(sp,st))}          // Schatten nur für Abschnitte in der Schattenbox um den Fahrer (±90 m)
   }
   renderer.render(scene,camera);
 }
