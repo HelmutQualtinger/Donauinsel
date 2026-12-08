@@ -126,10 +126,10 @@
 
   function refresh() {
     if (!NS.ready) return;
-    const t = NS.base + NS.off * 3600000, th = lst(t), M = basisMatrix(th);
+    const tm = NS.base + NS.off * 3600000, th = lst(tm), M = basisMatrix(th);
     NS.eq.matrix.copy(M); NS.eq.matrixWorldNeedsUpdate = true; NS.eq.updateMatrixWorld(true);
     NS.invU.value.setFromMatrix4(M).transpose();
-    const ms = moonSun(t); if (NS.full) { ms.sun = ms.moon.clone().negate(); ms.illum = 1 } const md = ms.moon.clone(), z = md.clone().negate(), x = new THREE.Vector3().crossVectors(md, new THREE.Vector3(0, 0, 1)).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+    const ms = moonSun(tm); if (NS.full) { ms.sun = ms.moon.clone().negate(); ms.illum = 1 } const md = ms.moon.clone(), z = md.clone().negate(), x = new THREE.Vector3().crossVectors(md, new THREE.Vector3(0, 0, 1)).normalize(), y = new THREE.Vector3().crossVectors(z, x);
     const place = (mesh, deg) => { mesh.matrixAutoUpdate = false; mesh.matrix.makeBasis(x, y, z).setPosition(md.clone().multiplyScalar(R * .98)); const s = 2 * R * Math.tan(deg / 2 * D2R); mesh.matrix.scale(new THREE.Vector3(s, s, 1)) };
     place(NS.moon, 6); place(NS.halo, 20); NS.halo.material.uniforms.k.value = .25 + .75 * ms.illum;
     NS.moonU.sunDir.value.copy(ms.sun); NS.moonU.e1.value.copy(x); NS.moonU.e2.value.copy(y); NS.moonU.m.value.copy(md);
@@ -142,7 +142,7 @@
     NS.hemi.color.set(0x24386a); NS.hemi.groundColor.set(0x0b1020); NS.hemi.intensity = .55 + .65 * (1 - k);
     scene.fog.color.set(0x050a18);
     for (const w of waterMats) { w.color.set(0x1b2432); w.specular.set(0x8fa6d6); w.shininess = 90; w.opacity = .94 }      // dunkler Fluss, nur noch Mondglanz
-    const f = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Europe/Vienna' }).format(t);
+    const f = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Europe/Vienna' }).format(tm);
     $('skyTime').textContent = t('{0} Uhr · Mond {1} % · {2}', f, Math.round(ms.illum * 100), alt > 0 ? t('{0}° hoch', Math.round(alt)) : t('unter dem Horizont'));
   }
 
