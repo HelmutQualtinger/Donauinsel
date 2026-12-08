@@ -1,4 +1,4 @@
-/* Mehrsprachigkeit (de / en / it / ru / la / grc = Koine-Griechisch). Schlüssel = deutscher Originaltext; Deutsch ist die Quelle, en/it stehen in D.
+/* Mehrsprachigkeit (de / en / it / ru / la / grc = Koine-Griechisch / gsw = Schweizerdeutsch). Schlüssel = deutscher Originaltext; Deutsch ist die Quelle, en/it stehen in D.
    - statische Texte: Textknoten/Attribute (title, label) werden per Textvergleich ersetzt (Original wird gemerkt),
    - Blöcke mit Markup: Elemente mit data-i="#name" (innerHTML),
    - dynamische Texte: t('Schlüssel {0}', wert). Sprache: localStorage 'donauinsel.lang', sonst Browsersprache. */
@@ -501,22 +501,65 @@
     "#help": "<h1>साहाय्यम्</h1>\n<h3>लक्ष्यम्</h3><p>सम्पूर्णं दनुबद्वीपं (२१.५ कि.मी., उत्तरतः दक्षिणम्) पञ्चभिः प्रतिस्पर्धिभिः सह अतिक्रामय। तव स्थानं “क्रमः” फलके दृश्यते।</p>\n<h3>एर्गोमीटर् सह</h3><p>“एर्गोमीटर् संयोजय” (Chrome/Edge, Bluetooth FTMS)। पादचालनेन स्पर्धा आरभते। संयोगे यथार्थमूल्यान्येव गण्यन्ते; अनुकृतं बलं प्रतिस्पर्धिणां मानदण्डमात्रम्। प्रतिरोधः स्तररूपेण यन्त्रं प्रेष्यते (वेगमापके “स्तरः” इति दृश्यते); भारः स्तरसीमा च एर्गोमीटर्-फलके निश्चीयते।</p>\n<h3>एर्गोमीटर् विना</h3><p>बलाय <kbd>↑</kbd>/<kbd>↓</kbd> (Shift सह ±२५) अथवा सरकपट्टिका, दिशायै <kbd>←</kbd>/<kbd>→</kbd>।</p>\n<h3>कुञ्ज्यः</h3><p><kbd>V</kbd> दृश्यम् (५ विस्तारस्तराः) · <kbd>P</kbd> विरामः · <kbd>R</kbd> पुनरारम्भः · <kbd>N</kbd> रात्रिः · <kbd>F</kbd> प्रदर्शनम् (रात्रौ) · <kbd>M</kbd> सङ्गीतम् · <kbd>H</kbd> अथवा <kbd>?</kbd> इदं साहाय्यम् · <kbd>Esc</kbd> पिधेहि</p>\n<h3>स्वतन्त्रदृश्यम्</h3><p>भूमौ स्पृश = तत्र गच्छ · कर्ष = भ्रामय · मूषकचक्रम् = विस्तारः · स्थानसूची “दृश्यम्” फलके।</p>\n<h3>फलकानि अभिलेखश्च</h3><p>फलकानि ग्राहेण <kbd>⠿</kbd> चालय, <kbd>–</kbd> द्वारा लघूकुरु। “CSV अभिलेखः” प्रतिक्षणं प्रशिक्षणाभिलेखम् आनयति। भाषां दक्षिणोपरि ध्वजेन चिनोषि। इदं साहाय्यं विवृतं सत् क्रीडा प्रवर्तते।</p>",
     "#attr": "मानचित्रदत्तांशः © OpenStreetMap योगदातारः (ODbL) · उच्चता: Terrarium/AWS Terrain Tiles · सङ्गीतम्: योहान् श्ट्राउस् कनिष्ठः, U.S. Marine Band-अभिलेखः (सार्वजनिकम्, Wikimedia Commons)"
   };
+  D.gsw = {
+    "U/min": "U/Min", "Hilfe (H)": "Hilf (H)", "Verfolger": "Verfolger", "Steigung": "Steigig", "Stufe": "Stufe", "Puls": "Puls", "Platz": "Rang", "Zeit": "Zyt",
+    "Strecke · Höhe": "Strecki · Höchi", "Abstand": "Abstand", "Ergometer": "Ergometer", "Ergometer verbinden": "Ergometer verbinde",
+    "nicht verbunden – Simulation": "nöd verbunde – Simulation", "Simulierte Leistung": "Simulierti Leischtig",
+    "echte Steigung aus Höhenmodell": "ächti Steigig us em Höchimodäll", "Widerstandsstufe am Gerät": "Widerstandsstufe am Gärät", "bis": "bis",
+    "Gewicht Fahrer + Rad": "Gwicht Fahrer + Velo", "Zusatzwiderstand": "Zuesatzwiderstand", "Ansicht": "Aasicht",
+    "Frei (Zoom 3–5000 m)": "Frei (Zoom 3–5000 m)", "Beschriftung": "Beschriftig", "Nacht": "Nacht", "Route gelb": "Route gälb", "♪ Walzer": "♪ Walzer",
+    "Donauwalzer (Taste M)": "Donauwalzer (Taschte M)", "Log als CSV (": "Log als CSV (",
+    "Sekündliches Trainingslog als CSV herunterladen": "Sekundlichs Trainingslog als CSV abelade",
+    "Orte …": "Ort …", "Übersicht (Google-Earth-Ansicht)": "Überblick (Google-Earth-Aasicht)", "Nah": "Nöch", "Draufsicht": "Dräuifsicht",
+    "Wahrzeichen Wien": "Wahrzeiche vo Wien", "Orte entlang der Strecke": "Ort entlang vo de Strecki",
+    "Fahrer folgen (freie Ansicht)": "Fahrer folge (frei Aasicht)", "Kamera schwenkt": "Kamera schwänkt", "Auto-Qualität": "Auto-Qualität",
+    "Show (F, nur Nacht)": "Show (F, nur znacht)", "Sternbilder": "Sternbilder", "Vollmond (statt realer Phase)": "Vollmond (statt ächter Phase)",
+    "DONAUINSEL · VON NORD NACH SÜD · ROMA": "DONAUINSEL · VO NORD NÖD SÜD · ROMA", "Etappe:": "Etappe:",
+    "Ganze Donauinsel Nord → Süd": "Ganzi Donauinsel Nord → Süd", "Nordabschnitt (1. Drittel)": "Nordabschnitt (1. Drittel)",
+    "Mittelabschnitt (2. Drittel)": "Mittelabschnitt (2. Drittel)", "Südabschnitt (3. Drittel)": "Südabschnitt (3. Drittel)",
+    "Sprint 5 km ab Nordspitze": "Sprint 5 km ab der Nordspitze", "Lade Karten- und Höhendaten …": "Lade Charte- und Höchidate …",
+    "Ergometer verbinden & starten": "Ergometer verbinde & starte", "App installieren": "App installiere",
+    "Finis · Ziel erreicht": "Finis · Ziel erreicht", "Nochmal": "Nomal", "Log als CSV": "Log als CSV", "Fahrer": "Fahrer",
+    "NORD": "NORD", "SÜD": "SÜD", "Tacho": "Tacho", "Rang": "Rang", "Verlauf": "Verlauf",
+    "Ziehen zum Verschieben · Doppelklick: zurücksetzen": "Ziehe zum Verschiebe · Doppelklick: zruggsetze", "Minimieren / Wiederherstellen": "Chlinere / Wiederherstelle",
+    "Web Bluetooth fehlt – Chrome/Edge über http://localhost nutzen": "Web Bluetooth fählt – Chrome/Edge über http://localhost bruche",
+    "Verbindung getrennt – Simulation": "Verbindig trennt – Simulation", "verbinde …": "verbinde …",
+    "✔ {0} (Widerstand Stufe {1}–{2})": "✔ {0} (Widerstand Stufe {1}–{2})", "✔ {0}": "✔ {0}", "Fehler: {0}": "Fähler: {0}",
+    "Trete an, um zu starten …": "Tritt id Pedale, zum Starte …",
+    "Noch keine Daten – Log füllt sich ab dem Start im Sekundentakt": "No kei Date – s Log füllt sich ab em Start im Sekundetakt",
+    "Platz {0} von {1}": "Rang {0} vo {1}", "Verfolger {0}/{1}": "Verfolger {0}/{1}", "Kamera {0}/{1} · {2}": "Kamera {0}/{1} · {2}",
+    "bodennah": "bodenöch", "{0} m hoch": "{0} m höch", " · −{0} % Entlastung": " · −{0} % Entlastig", " · +{0} % mehr": " · +{0} % meh",
+    "Widerstandsstufe vom Gerät gemeldet; in Klammern: gesendeter Sollwert (Bereich {0}–{1})": "Widerstandsstufe vom Gärät gmäldet; i de Chlammere: gsändete Sollwert (Bereich {0}–{1})",
+    "{0} m ü. A.": "{0} m ü. M.", "{0} Uhr · Mond {1} % · {2}": "{0} Uhr · Mond {1} % · {2}", "{0}° hoch": "{0}° höch",
+    "unter dem Horizont": "under em Horizont", "Brücke {0}": "Brugg {0}", "Lade scene.json …": "Lade scene.json …",
+    "Lade scene.bin (Gelände, Gebäude, Straßen) …": "Lade scene.bin (Gländ, Gebäude, Strasse) …", "Daten geladen": "Date glade",
+    "Baue Gelände, Gebäude, Brücken …": "Baue Gländ, Gebäude, Brügge …",
+    "Bereit – Strecke {0} km, {1} Gebäude, {2} Brücken": "Parat – Strecki {0} km, {1} Gebäude, {2} Brügge",
+    "Fehler beim Laden: {0} – bitte data/process.py ausführen und per http://localhost starten.": "Fähler bim Lade: {0} – bitte data/process.py usfüehre und über http://localhost starte.",
+    "Lade Himmel …": "Lade Himmel …",
+    "#intro": "Di ächti Donauinsel us OpenStreetMap-Date mit Höchimodäll (Terrarium/DGM): d Donau uf de ei, d Neui Donau uf de andere Syte, di ächte Brügge als römischi Bogebrügge – alles im Stil vo de Ewige Stadt: Pinie, Triumphbögä, SPQR-Banner, Kolosseum und Pantheon.",
+    "#li1": "<b>Ergometer:</b> Bluetooth (FTMS / Cycling Power) – dini Watt triibed de Fahrer a, de Widerstand (Stufe) wird ans Gärät gsändet; s Rennä startet, sobald du trittsch. Ohni Gärät: <kbd>↑</kbd>/<kbd>↓</kbd> oder Regler.",
+    "#li2": "<b>Aasicht:</b> <kbd>V</kbd> schaltet dur 5 Zoomstufe (bis 500 m Höchi); di frei Aasicht bietet Zoom 3 m bis 5000 m, Ort-Liste und Beschriftig. <kbd>N</kbd> Nacht mit Füürwärch und Lasershow, Trainingslog als CSV.",
+    "#keys": "<kbd>←</kbd><kbd>→</kbd> lenke · <kbd>↑</kbd><kbd>↓</kbd> Watt · <kbd>V</kbd> Aasicht · <kbd>P</kbd> Pause · <kbd>R</kbd> Neustart<br>Frei Aasicht: <b>Klick</b> ufs Gländ = dethi flüge · Ziehe = drehe · <kbd>N</kbd> Nacht",
+    "#help": "<h1>Aleitig</h1>\n<h3>Ziel</h3><p>Fahr di ganzi Donauinsel (21,5 km, Nord → Süd) gäge füf Mitfahrer. Dine Rang gsehsch im Panel „Rang“.</p>\n<h3>Mit Ergometer</h3><p>„Ergometer verbinde“ (Chrome/Edge, Bluetooth FTMS). S Rennä startet, sobald du trittsch. Verbunde zähled nur ächti Wärt; d simulierti Leischtig dient nur als Referänz für d Mitfahrer. De Widerstand wird als Stufe ans Gärät gsändet (Aazeig „Stufe“ im Tacho); Gwicht und Stufebereich stellsch im Ergometer-Panel y.</p>\n<h3>Ohni Ergometer</h3><p><kbd>↑</kbd>/<kbd>↓</kbd> (mit Umschalttaschte ±25) oder Regler für d Leischtig, <kbd>←</kbd>/<kbd>→</kbd> lenke.</p>\n<h3>Taschte</h3><p><kbd>V</kbd> Aasicht (5 Zoomstufe) · <kbd>P</kbd> Pause · <kbd>R</kbd> Neustart · <kbd>N</kbd> Nacht · <kbd>F</kbd> Show (znacht) · <kbd>M</kbd> Musig · <kbd>H</kbd> oder <kbd>?</kbd> die Hilf · <kbd>Esc</kbd> zuemache</p>\n<h3>Frei Aasicht</h3><p>Klick ufs Gländ = dethi flüge · Ziehe = drehe · Muusrad = Zoom · Ort-Liste im Panel „Aasicht“.</p>\n<h3>Panels &amp; Log</h3><p>Panels am Griff <kbd>⠿</kbd> verschiebe, mit <kbd>–</kbd> chlinere. „Log als CSV“ lat dis sekundlichs Trainingslog abe. D Sprach wählsch über d Flagge obe rächts. S Spiel louft wyter, während die Hilf offe isch.</p>",
+    "#attr": "Chartedate © OpenStreetMap-Mitwirkendi (ODbL) · Höchine: Terrarium/AWS Terrain Tiles · Musig: J. Strauss II, Ufnahm U.S. Marine Band (gmeinfrei, Wikimedia Commons)"
+  };
   for (const [l, v] of Object.entries({"en": "Loading sky …", "it": "Caricamento del cielo …", "ru": "Загрузка неба …", "la": "Caelum oneratur …", "grc": "Φορτοῦται ὁ οὐρανός …"})) D[l]['Lade Himmel …'] = v;
-  const LANGS = ['de', 'en', 'it', 'ru', 'la', 'grc', 'ja', 'zh', 'sa'];
+  const LANGS = ['de', 'en', 'it', 'ru', 'la', 'grc', 'ja', 'zh', 'sa', 'gsw'];
   let lang = 'de';
   try { lang = localStorage.getItem('donauinsel.lang') } catch (e) { }
   let urlFlag = null;
-  try {                                               // ?lang=de|en|it|ru|ua|la|grc|ja|zh|sa überschreibt die gespeicherte Sprache (ua = ukrainische Flagge, russische Oberfläche)
+  try {                                               // ?lang=de|en|it|ru|ua|la|grc|ja|zh|sa|gsw überschreibt die gespeicherte Sprache (ua = ukrainische Flagge, russische Oberfläche)
     const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
     if (q === 'ua' || q === 'uk') { lang = 'ru'; urlFlag = 'ua' } else if (LANGS.includes(q)) { lang = q; urlFlag = q }
   } catch (e) { }
-  if (!LANGS.includes(lang)) { const n0 = (navigator.language || 'de').slice(0, 2).toLowerCase(), n = n0 === 'uk' ? 'ru' : n0; lang = LANGS.includes(n) ? n : 'en' }
+  if (!LANGS.includes(lang)) { const n0 = (navigator.language || 'de').slice(0, 2).toLowerCase(), n = n0 === 'uk' ? 'ru' : n0 === 'gs' ? 'gsw' : n0; lang = LANGS.includes(n) ? n : 'en' }
 
   const orig = new WeakMap(), hooks = [];
   const tr = k => (D[lang] && D[lang][k]) || k;
   const fill = (s, a) => { a.forEach((v, i) => { s = s.split('{' + i + '}').join(v) }); return s };
   window.t = (k, ...a) => fill(tr(k), a);
-  window.DEC = () => ['en', 'ja', 'zh', 'sa'].includes(lang) ? '.' : ',';
+  window.DEC = () => ['en', 'ja', 'zh', 'sa', 'gsw'].includes(lang) ? '.' : ',';
   const BR = /^Brücke (\d+)$/;
   const known = k => (k in D.en) || BR.test(k);
   const trText = k => { const m = BR.exec(k); return m ? fill(tr('Brücke {0}'), [m[1]]) : tr(k) };
