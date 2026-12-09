@@ -215,7 +215,7 @@
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
 <script src="i18n.js?v=9"></script>
-<script src="vienna_models.js?v=5"></script>
+<script src="vienna_models.js?v=6"></script>
 <script src="kanal.js?v=2"></script>
 <script>
 'use strict';
@@ -335,9 +335,9 @@ let ldk=null;function setLoad(p,k,...a){$('loadfill').style.width=(p*100)+'%';if
 I18N.hooks.push(()=>{if(ldk)$('loadtxt').textContent=t(ldk[0],...ldk[1])});
 async function loadData(){
   setLoad(.05,'Lade scene.json …');
-  SC=await (await fetch('scene.json')).json();
+  SC=await (await fetch('scene.json?v=2')).json();
   setLoad(.15,'Lade scene.bin (Gelände, Gebäude, Straßen) …');
-  const buf=await (await fetch('scene.bin')).arrayBuffer();
+  const buf=await (await fetch('scene.bin?v=2')).arrayBuffer();
   const TY={uint16:Uint16Array,uint8:Uint8Array,float32:Float32Array,uint32:Uint32Array};
   for(const k in SC.bin){const m=SC.bin[k];DT[k]=new TY[m.dtype](buf,m.offset,m.count)}
   const g=SC.grid;NX=g.nx;NZ=g.nz;GX0=g.x0;GZ0=g.z0;STEP=g.step;YB=SC.waterLevel;
@@ -671,7 +671,9 @@ function buildTrees(){
   const chunks=new Map();const cz0=STEP*CHROWS;
   const get=(z)=>{const k=Math.floor((z-GZ0)/cz0);let c=chunks.get(k);if(!c)chunks.set(k,c={pine:[],pcol:[],oak:[],ocol:[],cyp:[],bush:[],bcol:[],z:GZ0+(k+.5)*cz0});return c};
   const pc=[0x3b5a2a,0x46662f,0x35502a,0x4d6b34],oc=[0x3f5f2f,0x4a6a33,0x536f36,0x6a7a3a];
+  const vz=viennaZones(),inVz=(x,z)=>vz.some(v=>Math.hypot(x-v.x,z-v.z)<v.r);   // keine Bäume in den Wahrzeichen
   const put=(x,z,kind)=>{
+    if(inVz(x,z))return;
     const c0=clsAt(x,z);if(c0===2||c0===255||c0===9)return;if(distTrack(x,z)<5.5)return;
     const y=hAt(x,z),c=get(z),s=R(.75,1.35);
     if(kind===0){c.pine.push(MX(x,y,z,s,s*R(.9,1.15),s,R(0,6)));c.pcol.push(new THREE.Color(pc[(rng()*4)|0]))}
@@ -680,7 +682,7 @@ function buildTrees(){
   for(let i=0;i<DT.trees.length;i+=2)put(DT.trees[i],DT.trees[i+1],rng()<.45?0:1);
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){if(CLS[j*NX+i]!==1)continue;
     const n=rng()<.8?1:0;for(let k=0;k<n;k++){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;put(x,z,rng()<.4?0:1)}
-    if(rng()<.45){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;if(distTrack(x,z)>4&&clsAt(x,z)===1){const c=get(z),sc=R(.8,1.8);c.bush.push(MX(x,hAt(x,z),z,sc,sc*R(.8,1.2),sc,R(0,6)));c.bcol.push(new THREE.Color(oc[(rng()*4)|0]))}}}
+    if(rng()<.45){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;if(distTrack(x,z)>4&&clsAt(x,z)===1&&!inVz(x,z)){const c=get(z),sc=R(.8,1.8);c.bush.push(MX(x,hAt(x,z),z,sc,sc*R(.8,1.2),sc,R(0,6)));c.bcol.push(new THREE.Color(oc[(rng()*4)|0]))}}}
   for(let s=20;s<TLEN;s+=16){if(Math.sin(s/520)<-.15)continue;
     for(const o of[-6.8,6.8]){const f=tf(s);const x=f.x+o*f.rx,z=f.z+o*f.rz;if(clsAt(x,z)===2)continue;const c=get(z);c.cyp.push(MX(x,hAt(x,z),z,R(.9,1.15),R(.9,1.25),R(.9,1.1)))}}
   const tm=mat(null,{color:0x5b4030}),cm=mat(null,{color:0xffffff,roughness:1,vertexColors:true}),cym=mat(null,{color:0x2f4f24,roughness:1,vertexColors:true});

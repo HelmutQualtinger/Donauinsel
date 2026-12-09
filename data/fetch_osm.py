@@ -38,7 +38,7 @@ os.makedirs('tiles_osm', exist_ok=True)
 
 def post(q, timeout):
     for attempt in range(8):
-        r = subprocess.run(['curl', '-s', '-m', str(timeout), '-A', 'donauinsel-race/1.0', '--data-urlencode', 'data=' + q, EPS[attempt % 2]], capture_output=True).stdout
+        r = subprocess.run(['curl', '-s', '-m', str(timeout), '-A', 'osm-fetch/1.0', '--data-urlencode', 'data=' + q, EPS[attempt % 2]], capture_output=True).stdout
         try:
             json.loads(r); return r
         except Exception:
@@ -46,8 +46,41 @@ def post(q, timeout):
     return None
 
 
-for k, (la, lo) in enumerate(tiles):
-    fn = f'tiles_osm/t{k}.json'
+# Erweiterungsgebiet (extent.py): zusätzliche Kacheln im selben Raster, eigene Dateinamen (die Nummern t0.. bleiben stabil)
+from extent import hull_latlon
+HULL = hull_latlon()
+him = Image.new('L', (800, 800), 0)
+hla0, hlo0 = min(a for a, b in HULL), min(b for a, b in HULL)
+ImageDraw.Draw(him).polygon([((b - hlo0) * 5000, (a - hla0) * 5000) for a, b in HULL], fill=1)
+him = np.asarray(him)
+extra = []
+lat = minlat - 0.006
+while lat < maxlat + 0.006:
+    lon = minlon - 0.01
+    while lon < maxlon + 0.01:
+        hit = any(0 <= int((a - hla0) * 5000) < 800 and 0 <= int((b - hlo0) * 5000) < 800 and him[int((a - hla0) * 5000), int((b - hlo0) * 5000)]
+                  for a in np.linspace(lat, lat + TILE, 12) for b in np.linspace(lon, lon + DLON, 12))
+        if hit and (round(lat, 5), round(lon, 5)) not in tiles: extra.append((round(lat, 5), round(lon, 5)))
+        lon += DLON
+    lat += TILE
+print(len(extra), 'extra tiles', flush=True)
+jobs = [(f'tiles_osm/t{k}.json', t) for k, t in enumerate(tiles)] + [(f'tiles_osm/e_{a}_{b}.json', (a, b)) for a, b in extra]
+
+# Höhenkacheln (Terrarium z15) für das Erweiterungsgebiet nachladen
+def tile_xy(la, lo):
+    n = 2 ** 15
+    return int((lo + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(la))) / math.pi) / 2 * n)
+tx0, ty1 = tile_xy(hla0 - .003, hlo0 - .004); tx1, ty0 = tile_xy(max(a for a, b in HULL) + .003, max(b for a, b in HULL) + .004)
+have = [l.strip() for l in open('tiles/list.txt')]
+for x in range(tx0, tx1 + 1):
+    for y in range(ty0, ty1 + 1):
+        fn = f'tiles/15_{x}_{y}.png'
+        if not os.path.exists(fn):
+            subprocess.run(['curl', '-sf', '-m', '60', '-A', 'osm-fetch/1.0', '-o', fn, f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/15/{x}/{y}.png'])
+        if os.path.exists(fn) and f'15/{x}/{y}' not in have: have.append(f'15/{x}/{y}'); print('dem', x, y, flush=True)
+open('tiles/list.txt', 'w').write('\n'.join(have) + '\n')
+
+for k, (fn, (la, lo)) in enumerate(jobs):
     if os.path.exists(fn) and os.path.getsize(fn) > 100: continue
     bb = f'{la},{lo},{la + TILE},{lo + DLON}'
     q = (f'[out:json][timeout:120];(way["building"]({bb});way["building:part"]({bb});way["highway"]({bb});way["railway"]({bb});way["man_made"="bridge"]({bb});'

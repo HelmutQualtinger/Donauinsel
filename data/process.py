@@ -1,10 +1,11 @@
 """Build scene.json + scene.bin for the Donauinsel race from OSM tiles (tiles_osm/, osm_water.json, island.json) and
 Terrarium elevation tiles (tiles/). Everything is rotated into a frame where the island runs along +Z (north -> south);
-X is lateral (+X = east side = Donau). Cells are 8 m. Only a band of 480 m around the island is kept (class 255 = outside)."""
+X is lateral (+X = east side = Donau). Cells are 8 m. Kept: a band of 480 m around the island plus the area up to the Alte Donau (extent.py); class 255 = outside."""
 import json, math, glob, heapq, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+from extent import hull_latlon
 
 LAT0, LON0 = 48.226, 16.43
 KX = 111320 * math.cos(math.radians(LAT0)); KY = 110574
@@ -13,7 +14,7 @@ rng = np.random.default_rng(7)
 
 # ------------------------------------------------------------------ load OSM
 els = {}
-for fn in sorted(glob.glob('tiles_osm/t*.json')) + ['osm_water.json']:
+for fn in sorted(glob.glob('tiles_osm/*.json')) + ['osm_water.json']:
     try: d = json.load(open(fn))
     except Exception as e: print('skip', fn, e); continue
     for e in d['elements']: els[(e['type'], e['id'])] = e
@@ -39,7 +40,8 @@ ISL = np.array(wg(isl))
 print('rotation: axis', D, 'island along', ISL[:, 1].min(), ISL[:, 1].max(), 'lateral', ISL[:, 0].min(), ISL[:, 0].max())
 
 # ------------------------------------------------------------------ grid
-x0 = math.floor((ISL[:, 0].min() - BAND - 40) / STEP) * STEP; x1 = ISL[:, 0].max() + BAND + 40
+EXT = np.array([w(a, b) for a, b in hull_latlon()])          # Donaupark, UNO-City, Alte Donau (extent.py)
+x0 = math.floor((ISL[:, 0].min() - BAND - 40) / STEP) * STEP; x1 = max(ISL[:, 0].max() + BAND, EXT[:, 0].max()) + 40
 z0 = math.floor((ISL[:, 1].min() - BAND - 40) / STEP) * STEP; z1 = ISL[:, 1].max() + BAND + 40
 NX = int((x1 - x0) / STEP) + 1; NZ = int((z1 - z0) / STEP) + 1
 print('grid', NX, 'x', NZ)
@@ -52,7 +54,7 @@ def poly_img(img_polys, fill=1, base=None):
     return im
 island = np.asarray(poly_img([ISL])) > 0
 dist = ndimage.distance_transform_edt(~island) * STEP
-inband = dist < BAND
+inband = (dist < BAND) | (np.asarray(poly_img([EXT])) > 0)
 
 # ------------------------------------------------------------------ rings of multipolygons
 def assemble(members):
@@ -380,4 +382,4 @@ vis[bmask & inband] = (120, 90, 80)
 img = Image.fromarray(vis); dr = ImageDraw.Draw(img)
 dr.line([((x - x0) / STEP, (z - z0) / STEP) for x, z in rp], fill=(255, 0, 0), width=1)
 for b in bridges: dr.line([((x - x0) / STEP, (z - z0) / STEP) for x, z in b['p']], fill=(255, 0, 255), width=2)
-img.transpose(Image.ROTATE_90).save('/private/tmp/claude-501/s/232834582930/scratchpad/scene_preview.png')
+img.transpose(Image.ROTATE_90).save('/tmp/scene_preview.png')
