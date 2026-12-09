@@ -95,7 +95,8 @@ const VIENNA = [];
   function site(name, lat, lon, radius, build, view, height) {
     const [x, z] = geo(lat, lon), y = sampleGround(x, z, radius * .6);
     const root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = frameRot();
-    if (clsAt(x, z) === 255) ground(root, radius, 0.05);                 // eigener Boden nur außerhalb der OSM-Daten
+    const rim = [0, 1, 2, 3, 4, 5, 6, 7].some(i => clsAt(x + Math.cos(i * .785) * radius * .7, z + Math.sin(i * .785) * radius * .7) === 255);
+    if (rim) ground(root, radius, -1.2);                                    // Boden unter dem Gelände: sichtbar nur, wo die OSM-Daten fehlen
     else if (name.startsWith('UNO')) ground(root, 135, 0.05, 0xa9a49a);   // gepflasterter Vorplatz
     build(root); add(root);
     VIENNA.push({ name, x, y, z, h: height, v: view });

@@ -22,7 +22,7 @@ python3 fetch_osm.py   # OSM von Overpass in Kachel-BBoxen -> tiles_osm/t*.json,
 python3 process.py     # -> ../scene.json, ../scene.bin (braucht numpy, scipy, Pillow; liest tiles/ = Terrarium-Höhenkacheln, island.json)
 ```
 
-`process.py` arbeitet in einem gedrehten Koordinatensystem (Insel entlang +Z, Hauptachse per SVD, 8-m-Zellen, nur 480 m Band um die Insel, Klasse 255 = außerhalb). Wichtige Schritte: Landklassen aus OSM-Polygonen rastern → Gelände/Wasserspiegel aus DEM → Strecke per Dijkstra über Inselwege (Brücken ausgeschlossen, Lücken per „virtuelle Links") → Strecke ins Gelände einbrennen, immer ≥ 0,8 m über dem Wasserspiegel → Straßen/Brückenketten. Der Rand der Insel (äußere 12 m) gilt immer als Land (Raster-Schlupf).
+`process.py` arbeitet in einem gedrehten Koordinatensystem (Insel entlang +Z, Hauptachse per SVD, 8-m-Zellen, 480 m Band um die Insel plus das Gebiet bis zur Alten Donau mit Donaupark und UNO-City aus `extent.py`, Klasse 255 = außerhalb). Wichtige Schritte: Landklassen aus OSM-Polygonen rastern → Gelände/Wasserspiegel aus DEM → Strecke per Dijkstra über Inselwege (Brücken ausgeschlossen, Lücken per „virtuelle Links") → Strecke ins Gelände einbrennen, immer ≥ 0,8 m über dem Wasserspiegel → Straßen/Brückenketten. Der Rand der Insel (äußere 12 m) gilt immer als Land (Raster-Schlupf).
 
 Geo-Umrechnung (in `process.py`, `vienna_models.js`, `night_sky.js` jeweils dupliziert): `LAT0,LON0=48.226,16.43`, `KX=111320·cos(LAT0)`, `KY=110574`, dann um `SC.center`/`SC.axis` ins Szenensystem rotiert. Szenen-Norden = `(axis[0],0,-axis[1])`, Osten = `(axis[1],0,axis[0])`. Y = Höhe relativ zum Wasserspiegel (`SC.waterLevel`).
 
@@ -30,7 +30,7 @@ Geo-Umrechnung (in `process.py`, `vienna_models.js`, `night_sky.js` jeweils dupl
 
 - `index.html` (~1500 Zeilen, ein großes Inline-Script) enthält alles Kernspiel: Renderer/Szene, prozedurale Canvas-Texturen (`TEX`), `loadData`/`buildWorld` (Terrain, Strecke, Straßen, Gebäude, Brücken, Bäume, römische Bauten, Orte), Fahrer-Physik (80 kg, CdA 0,32; Watt → Geschwindigkeit), KI-Gegner, HUD, Kamera-Modi (0/1 Verfolger, 2 frei per OrbitControls) und Ergometer-Bluetooth. Globale Zustände (`SC`, `DT`, `world`, `camMode`, `fly`, `follow`, `state`) werden von den Zusatzskripten genutzt.
 - Zusatzskripte (klassische `<script>` mit Zugriff auf die globalen const/let aus `index.html`):
-  - `vienna_models.js`: Donauturm, UNO-City, Mexikokirche als prozedurale Modelle an echten Koordinaten (außerhalb des 480-m-Bands, daher eigene Bodenscheiben). `buildVienna()` wird in `buildWorld()` aufgerufen; `viennaZones()` blendet überlagernde OSM-Gebäude in `buildBuildings()` aus; `VIENNA` füttert die Orte-Liste.
+  - `vienna_models.js`: Donauturm, UNO-City, Mexikokirche als prozedurale Modelle an echten Koordinaten (eigene Bodenscheibe nur, wo die OSM-Daten fehlen: Mexikokirche am Rand; Vorplatz bei der UNO-City). `buildVienna()` wird in `buildWorld()` aufgerufen; `viennaZones()` blendet überlagernde OSM-Gebäude in `buildBuildings()` aus; `VIENNA` füttert die Orte-Liste.
   - `night_sky.js`: Nachtmodus (`setNight`, Taste N). Sternkatalog, NASA-Sternkarte, Galaxien, Mond mit Ephemeride; hängt als Kind an `sky`, ändert `sun`/`SUN`, Hemisphärenlicht und Nebel. Daten in `assets/`.
   - `panels.js`: Panels verschiebbar/minimierbar (localStorage-Schlüssel `donauinsel.panel.*`).
 - Lade-Reihenfolge in `index.html`: three → OrbitControls → `vienna_models.js` → Hauptscript → `night_sky.js` → `panels.js` (die beiden letzten greifen auf DOM-Elemente zu, müssen also nach dem HTML stehen).

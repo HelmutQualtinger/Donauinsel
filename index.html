@@ -216,7 +216,7 @@
 <script src="filemode.js?v=1"></script>
 <script src="OrbitControls.js"></script>
 <script src="i18n.js?v=9"></script>
-<script src="vienna_models.js?v=6"></script>
+<script src="vienna_models.js?v=7"></script>
 <script src="kanal.js?v=2"></script>
 <script>
 'use strict';
@@ -384,7 +384,7 @@ const _o=new THREE.Object3D();
 function MX(x,y,z,sx=1,sy=sx,sz=sx,ry=0){_o.position.set(x,y,z);_o.rotation.set(0,ry,0);_o.scale.set(sx,sy,sz);_o.updateMatrix();return _o.matrix.clone()}
 const chunksVis=[],_fm=new THREE.Matrix4(),_fi=new THREE.Matrix4(),_fr=new THREE.Frustum();
 const shadowNear=(sp,t)=>Math.hypot(sp.center.x-t.x,sp.center.y-t.y,sp.center.z-t.z)<sp.radius+170;
-function instChunk(geo,m,mats,colors,cz,cast=true){
+function instChunk(geo,m,mats,colors,cz,cast=true,lo){   // lo: Fern-Geometrie (null = fern ausblenden, undefined = immer geo)
   const im=new THREE.InstancedMesh(geo,m,mats.length);
   mats.forEach((mx,i)=>{im.setMatrixAt(i,mx);if(colors)im.setColorAt(i,colors[i])});
   im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;
@@ -394,11 +394,12 @@ function instChunk(geo,m,mats,colors,cz,cast=true){
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,sc=1;
   for(const mx of mats){const e=mx.elements;x0=Math.min(x0,e[12]);x1=Math.max(x1,e[12]);y0=Math.min(y0,e[13]);y1=Math.max(y1,e[13]);z0=Math.min(z0,e[14]);z1=Math.max(z1,e[14]);sc=Math.max(sc,Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))}
   const sph=mats.length?new THREE.Sphere(new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2+geo.boundingSphere.radius*sc+2):null;
-  chunksVis.push({obj:im,z:cz,sph,cast});return im;
+  chunksVis.push({obj:im,z:cz,sph,cast,hi:geo,lo});return im;
 }
 function box(w,h,d,m,x,y,z,ry=0){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.rotation.y=ry;b.castShadow=b.receiveShadow=true;return add(b)}
 function cyl(rt,rb,h,m,x,y,z,seg=16){const c=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);c.position.set(x,y,z);c.castShadow=c.receiveShadow=true;return add(c)}
 const CHROWS=96;
+const LOD_D=160;   // ab diesem Abstand (m) vereinfachte Bäume, keine Büsche
 const hash=(i)=>{let t=Math.imul(i,2654435761)>>>0;t^=t>>>15;return(t&1023)/1023};
 
 /* ---------- Gelände, Wasser, Randmauer ---------- */
@@ -613,10 +614,15 @@ function buildBridges(){
       bridgeLeaves.push({a:mk(cutA,1),b:mk(cutB,-1),s:cutS,open:0,name:SC.bridgeNames[k]||''})}
     const mid=pt(L/2);bridgeInfo.push({x:mid[0],z:mid[1],y:mid[2],L,w,grp,name:SC.bridgeNames[k]||''});
   }
-  for(const g of[0,1,2]){const G=topG[g];if(!G.i.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(G.u,2));geo.setIndex(G.i);geo.computeVertexNormals();
-    const m=new THREE.Mesh(geo,topM[g]);m.receiveShadow=true;add(m)}
-  if(stG.i.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(stG.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(stG.u,2));geo.setIndex(stG.i);geo.computeVertexNormals();
-    const m=new THREE.Mesh(geo,mat(TEX.stone));m.castShadow=m.receiveShadow=true;add(m)}
+  const sm=mat(TEX.stone);
+  const addBy=(G,m,cast)=>{   // Dreiecke nach z auf Abschnitte verteilen, damit three.js unsichtbare Teile weglässt
+    const parts=new Map();
+    for(let i=0;i<G.i.length;i+=3){const k=Math.floor((G.p[3*G.i[i]+2]-GZ0)/(STEP*CHROWS));let c=parts.get(k);if(!c)parts.set(k,c={p:[],u:[],i:[],v:new Map()});
+      for(let j=0;j<3;j++){const q=G.i[i+j];let n=c.v.get(q);if(n===undefined){n=c.p.length/3;c.v.set(q,n);c.p.push(G.p[3*q],G.p[3*q+1],G.p[3*q+2]);c.u.push(G.u[2*q],G.u[2*q+1])}c.i.push(n)}}
+    for(const c of parts.values()){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(c.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(c.u,2));geo.setIndex(c.i);geo.computeVertexNormals();
+      const me=new THREE.Mesh(geo,m);me.castShadow=cast;me.receiveShadow=true;add(me)}};
+  for(const g of[0,1,2])addBy(topG[g],topM[g],false);
+  addBy(stG,sm,true);
   {const pole=new THREE.CylinderGeometry(.07,.11,3.6,6);pole.translate(0,1.8,0);const arm=new THREE.CylinderGeometry(.04,.04,.7,4);arm.rotateZ(Math.PI/2);arm.translate(0,3.55,0);
     const lan=new THREE.BoxGeometry(.32,.45,.32);lan.translate(0,3.3,0);const base=new THREE.CylinderGeometry(.2,.26,.5,8);base.translate(0,.25,0);
     const lm=new THREE.MeshStandardMaterial({color:0x2a2520,roughness:.5,metalness:.6}),gm=new THREE.MeshStandardMaterial({color:0xffe2a0,emissive:0xffc060,emissiveIntensity:.9,roughness:.4});
@@ -669,29 +675,35 @@ function buildTrees(){
     const m=mergeGeo(parts),pa=m.attributes.position,col=[];for(let i=0;i<pa.count;i++){const t=Math.min(1,pa.getY(i)/13),c=.55+.45*t;col.push(c,c,c)}
     m.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return m})();
   const bushG=mergeGeo([blobGeo(1.1,.8,1.1,0,.7,0,0,.25,.7),blobGeo(.8,.65,.8,.9,.55,.4,0,.25,.7)]);
-  const chunks=new Map();const cz0=STEP*CHROWS;
-  const get=(z)=>{const k=Math.floor((z-GZ0)/cz0);let c=chunks.get(k);if(!c)chunks.set(k,c={pine:[],pcol:[],oak:[],ocol:[],cyp:[],bush:[],bcol:[],z:GZ0+(k+.5)*cz0});return c};
+  /* Fern-Geometrien: wenige Dreiecke, gleiche Umrisse */
+  const trunkLo=limbGeo(0,0,0,.4,10,.2,.75,.3),crownLo=mergeGeo([blobGeo(6.2,2.1,6.2,.3,10.6,.2,0,.16)]);
+  const trunk2Lo=limbGeo(0,0,0,.1,4.5,0,.6,.3),crown2Lo=mergeGeo([blobGeo(4.5,3.9,4.5,0,6.3,0,0,.14)]);
+  const cypLo=(()=>{const c=new THREE.ConeGeometry(1.35,13.4,5,1);c.translate(0,7.2,0);const m=mergeGeo([c]),pa=m.attributes.position,col=[];for(let i=0;i<pa.count;i++){const t=Math.min(1,pa.getY(i)/13),k=.55+.45*t;col.push(k,k,k)}
+    m.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return m})();
+  /* Zellen in x und z (384 m): Frustum- und Schatten-Culling greifen so viel genauer als bei Streifen über die ganze Breite */
+  const chunks=new Map();const cell=STEP*48;
+  const get=(x,z)=>{const i=Math.floor(x/cell),k=Math.floor((z-GZ0)/cell),key=i+','+k;let c=chunks.get(key);if(!c)chunks.set(key,c={pine:[],pcol:[],oak:[],ocol:[],cyp:[],bush:[],bcol:[],z:GZ0+(k+.5)*cell});return c};
   const pc=[0x3b5a2a,0x46662f,0x35502a,0x4d6b34],oc=[0x3f5f2f,0x4a6a33,0x536f36,0x6a7a3a];
   const vz=viennaZones(),inVz=(x,z)=>vz.some(v=>Math.hypot(x-v.x,z-v.z)<v.r);   // keine Bäume in den Wahrzeichen
   const put=(x,z,kind)=>{
     if(inVz(x,z))return;
     const c0=clsAt(x,z);if(c0===2||c0===255||c0===9)return;if(distTrack(x,z)<5.5)return;
-    const y=hAt(x,z),c=get(z),s=R(.75,1.35);
+    const y=hAt(x,z),c=get(x,z),s=R(.75,1.35);
     if(kind===0){c.pine.push(MX(x,y,z,s,s*R(.9,1.15),s,R(0,6)));c.pcol.push(new THREE.Color(pc[(rng()*4)|0]))}
     else{c.oak.push(MX(x,y,z,s,s,s,R(0,6)));c.ocol.push(new THREE.Color(oc[(rng()*4)|0]))}
   };
   for(let i=0;i<DT.trees.length;i+=2)put(DT.trees[i],DT.trees[i+1],rng()<.45?0:1);
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){if(CLS[j*NX+i]!==1)continue;
     const n=rng()<.8?1:0;for(let k=0;k<n;k++){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;put(x,z,rng()<.4?0:1)}
-    if(rng()<.45){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;if(distTrack(x,z)>4&&clsAt(x,z)===1&&!inVz(x,z)){const c=get(z),sc=R(.8,1.8);c.bush.push(MX(x,hAt(x,z),z,sc,sc*R(.8,1.2),sc,R(0,6)));c.bcol.push(new THREE.Color(oc[(rng()*4)|0]))}}}
+    if(rng()<.45){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;if(distTrack(x,z)>4&&clsAt(x,z)===1&&!inVz(x,z)){const c=get(x,z),sc=R(.8,1.8);c.bush.push(MX(x,hAt(x,z),z,sc,sc*R(.8,1.2),sc,R(0,6)));c.bcol.push(new THREE.Color(oc[(rng()*4)|0]))}}}
   for(let s=20;s<TLEN;s+=16){if(Math.sin(s/520)<-.15)continue;
-    for(const o of[-6.8,6.8]){const f=tf(s);const x=f.x+o*f.rx,z=f.z+o*f.rz;if(clsAt(x,z)===2)continue;const c=get(z);c.cyp.push(MX(x,hAt(x,z),z,R(.9,1.15),R(.9,1.25),R(.9,1.1)))}}
+    for(const o of[-6.8,6.8]){const f=tf(s);const x=f.x+o*f.rx,z=f.z+o*f.rz;if(clsAt(x,z)===2)continue;const c=get(x,z);c.cyp.push(MX(x,hAt(x,z),z,R(.9,1.15),R(.9,1.25),R(.9,1.1)))}}
   const tm=mat(null,{color:0x5b4030}),cm=mat(null,{color:0xffffff,roughness:1,vertexColors:true}),cym=mat(null,{color:0x2f4f24,roughness:1,vertexColors:true});
   for(const c of chunks.values()){
-    if(c.pine.length){instChunk(trunkG,tm,c.pine,null,c.z);instChunk(crownG,cm,c.pine,c.pcol,c.z)}
-    if(c.oak.length){instChunk(trunk2,tm,c.oak,null,c.z);instChunk(crown2,cm,c.oak,c.ocol,c.z)}
-    if(c.cyp.length)instChunk(cypG,cym,c.cyp,null,c.z);
-    if(c.bush.length)instChunk(bushG,cm,c.bush,c.bcol,c.z,false);
+    if(c.pine.length){instChunk(trunkG,tm,c.pine,null,c.z,true,trunkLo);instChunk(crownG,cm,c.pine,c.pcol,c.z,true,crownLo)}
+    if(c.oak.length){instChunk(trunk2,tm,c.oak,null,c.z,true,trunk2Lo);instChunk(crown2,cm,c.oak,c.ocol,c.z,true,crown2Lo)}
+    if(c.cyp.length)instChunk(cypG,cym,c.cyp,null,c.z,true,cypLo);
+    if(c.bush.length)instChunk(bushG,cm,c.bush,c.bcol,c.z,false,null);
   }
 }
 /* ---------- Triumphbögen, Banner, römische Ruinen ---------- */
@@ -1481,7 +1493,7 @@ function loop(now){
       menuT+=dt;const f=tf(TLEN*.5);const a=menuT*.05;
       camera.near=1;camera.far=14000;scene.fog.near=3500;scene.fog.far=13000;camera.fov=50;camera.updateProjectionMatrix();
       camera.position.set(f.x+Math.sin(a)*900,500,f.z+Math.cos(a)*900);camera.lookAt(f.x,0,f.z);sky.position.copy(camera.position);sky.scale.setScalar(12000/1500);
-      const mz=f.z;for(const c of chunksVis)c.obj.visible=Math.abs(c.z-mz)<2600;   // nur Umgebung der Menükamera (Handy: sonst Frames im Sekundenbereich → Scrollen hakt)
+      const mz=f.z;for(const c of chunksVis){c.obj.visible=Math.abs(c.z-mz)<2600&&c.lo!==null;if(c.lo)c.obj.geometry=c.lo}   // nur Umgebung der Menükamera (Handy: sonst Frames im Sekundenbereich → Scrollen hakt)
     }
     if(now<menuQuiet)return;   // während des Scrollens im Menü nicht rendern
   }else if(!paused){
@@ -1490,7 +1502,9 @@ function loop(now){
     camera.updateMatrixWorld();_fm.multiplyMatrices(camera.projectionMatrix,_fi.copy(camera.matrixWorld).invert());_fr.setFromProjectionMatrix(_fm);
     const st=sun.target.position;
     for(const c of chunksVis){const o=c.obj,sp=c.sph;
-      o.visible=Math.abs(c.z-cz)<reach&&(!sp||_fr.intersectsSphere(sp));
+      const d=sp?Math.hypot(sp.center.x-camera.position.x,sp.center.y-camera.position.y,sp.center.z-cz)-sp.radius:0;   // Abstand zum Abschnittsrand
+      o.visible=Math.abs(c.z-cz)<reach&&d<scene.fog.far&&(!sp||_fr.intersectsSphere(sp));          // hinter der Nebelwand nichts zeichnen
+      if(c.lo!==undefined){const far=d>LOD_D;if(c.lo)o.geometry=far?c.lo:c.hi;else if(far)o.visible=false}
       o.castShadow=c.cast&&(!sp||shadowNear(sp,st))}          // Schatten nur für Abschnitte in der Schattenbox um den Fahrer (±90 m)
   }
   renderer.render(scene,camera);
