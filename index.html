@@ -393,7 +393,7 @@ function instChunk(geo,m,mats,colors,cz,cast=true,lo){   // lo: Fern-Geometrie (
   if(!geo.boundingSphere)geo.computeBoundingSphere();
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,sc=1;
   for(const mx of mats){const e=mx.elements;x0=Math.min(x0,e[12]);x1=Math.max(x1,e[12]);y0=Math.min(y0,e[13]);y1=Math.max(y1,e[13]);z0=Math.min(z0,e[14]);z1=Math.max(z1,e[14]);sc=Math.max(sc,Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))}
-  const sph=mats.length?new THREE.Sphere(new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2+geo.boundingSphere.radius*sc+2):null;
+  const sph=mats.length?new THREE.Sphere(new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2+(geo.boundingSphere.radius+geo.boundingSphere.center.length())*sc+2):null;
   chunksVis.push({obj:im,z:cz,sph,cast,hi:geo,lo});return im;
 }
 function box(w,h,d,m,x,y,z,ry=0){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.rotation.y=ry;b.castShadow=b.receiveShadow=true;return add(b)}
