@@ -400,6 +400,17 @@ function box(w,h,d,m,x,y,z,ry=0){const b=new THREE.Mesh(new THREE.BoxGeometry(w,
 function cyl(rt,rb,h,m,x,y,z,seg=16){const c=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);c.position.set(x,y,z);c.castShadow=c.receiveShadow=true;return add(c)}
 const CHROWS=96;
 const LOD_D=160;   // ab diesem Abstand (m) vereinfachte Bäume, keine Büsche
+const TRUNK_D=600; // dahinter keine Stämme mehr
+/* Kleinteile (Radius < 6 m: Säulen, Figuren, Fahrerteile …) nur zeichnen, solange sie mehr als ein paar Pixel groß sind.
+   Über layers statt visible, damit andere Schaltungen (Nacht, Route) unberührt bleiben. */
+let tiny=[],tinyKey='';const _tv=new THREE.Vector3();
+function tinyCull(){
+  const key=world.uuid+world.children.length+':'+scene.children.length+(ents.length?ents[0].r.g.uuid:'');
+  if(key!==tinyKey){tinyKey=key;for(const o of tiny)o.layers.mask=1;tiny=[];const riders=new Set(ents.map(e=>e.r.g));   // Fahrer bleiben immer sichtbar (hohe Zoomstufen)
+    scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;for(let p=o;p;p=p.parent)if(riders.has(p))return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere&&g.boundingSphere.radius<6)tiny.push(o)})}
+  for(const o of tiny){const e=o.matrixWorld.elements,r=o.geometry.boundingSphere.radius*Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]));
+    _tv.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);const D=r*400+30;o.layers.mask=r>=6||_tv.distanceToSquared(camera.position)<D*D?1:0}
+}
 const hash=(i)=>{let t=Math.imul(i,2654435761)>>>0;t^=t>>>15;return(t&1023)/1023};
 
 /* ---------- Gelände, Wasser, Randmauer ---------- */
@@ -700,8 +711,8 @@ function buildTrees(){
     for(const o of[-6.8,6.8]){const f=tf(s);const x=f.x+o*f.rx,z=f.z+o*f.rz;if(clsAt(x,z)===2)continue;const c=get(x,z);c.cyp.push(MX(x,hAt(x,z),z,R(.9,1.15),R(.9,1.25),R(.9,1.1)))}}
   const tm=mat(null,{color:0x5b4030}),cm=mat(null,{color:0xffffff,roughness:1,vertexColors:true}),cym=mat(null,{color:0x2f4f24,roughness:1,vertexColors:true});
   for(const c of chunks.values()){
-    if(c.pine.length){instChunk(trunkG,tm,c.pine,null,c.z,true,trunkLo);instChunk(crownG,cm,c.pine,c.pcol,c.z,true,crownLo)}
-    if(c.oak.length){instChunk(trunk2,tm,c.oak,null,c.z,true,trunk2Lo);instChunk(crown2,cm,c.oak,c.ocol,c.z,true,crown2Lo)}
+    if(c.pine.length){instChunk(trunkG,tm,c.pine,null,c.z,true,trunkLo);chunksVis[chunksVis.length-1].max=TRUNK_D;instChunk(crownG,cm,c.pine,c.pcol,c.z,true,crownLo)}
+    if(c.oak.length){instChunk(trunk2,tm,c.oak,null,c.z,true,trunk2Lo);chunksVis[chunksVis.length-1].max=TRUNK_D;instChunk(crown2,cm,c.oak,c.ocol,c.z,true,crown2Lo)}
     if(c.cyp.length)instChunk(cypG,cym,c.cyp,null,c.z,true,cypLo);
     if(c.bush.length)instChunk(bushG,cm,c.bush,c.bcol,c.z,false,null);
   }
@@ -1504,8 +1515,10 @@ function loop(now){
     for(const c of chunksVis){const o=c.obj,sp=c.sph;
       const d=sp?Math.hypot(sp.center.x-camera.position.x,sp.center.y-camera.position.y,sp.center.z-cz)-sp.radius:0;   // Abstand zum Abschnittsrand
       o.visible=Math.abs(c.z-cz)<reach&&d<scene.fog.far&&(!sp||_fr.intersectsSphere(sp));          // hinter der Nebelwand nichts zeichnen
+      if(c.max&&d>c.max)o.visible=false;
       if(c.lo!==undefined){const far=d>LOD_D;if(c.lo)o.geometry=far?c.lo:c.hi;else if(far)o.visible=false}
       o.castShadow=c.cast&&(!sp||shadowNear(sp,st))}          // Schatten nur für Abschnitte in der Schattenbox um den Fahrer (±90 m)
+    tinyCull();
   }
   renderer.render(scene,camera);
 }
