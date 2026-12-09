@@ -1,7 +1,7 @@
 /* Service Worker: macht die App installierbar und offline-fähig.
    Alles Gleiche-Herkunft-GET wird beim Abruf gecacht (Cache zuerst, im Hintergrund aktualisiert). */
-const CACHE = 'donauinsel-v23';
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'scene.json?v=2', 'scene.bin?v=2', 'three.min.js', 'OrbitControls.js',
+const CACHE = 'donauinsel-v24';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'scene.json?v=2', 'scene.bin?v=2', 'three.min.js', 'filemode.js', 'OrbitControls.js',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/stars6.json', 'assets/starmap_smooth.jpg',
   'i18n.js', 'vienna_models.js', 'kanal.js', 'night_sky.js', 'music.js', 'shows.js', 'ship.js', 'fuchs_figur.js', 'bikelights.js', 'aura.js', 'panels.js'];
 self.addEventListener('install', (e) => {

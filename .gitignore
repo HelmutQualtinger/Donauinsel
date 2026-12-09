@@ -3,3 +3,4 @@ __pycache__/
 donauinsel_log_*.csv
 *.bak
 data/*.log
+local/

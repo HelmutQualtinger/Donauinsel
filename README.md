@@ -11,6 +11,8 @@ Rennstrecke über die gesamte Donauinsel (Nord → Süd) im Rom-Look, per Ergome
 
 ## Starten
 `./start.sh` startet den lokalen Server (Port 8123), wartet bis er antwortet und öffnet dann den Browser → http://localhost:8123 (Chrome/Edge; Web Bluetooth braucht localhost/https). Beenden mit Strg+C.
+
+Ohne Server geht es auch: `index.html` direkt öffnen (`file://`). Die Daten kommen dann aus `local/`, erzeugt mit `python3 data/bundle_local.py` (läuft am Ende von `process.py` automatisch).
 Live-Version: https://helmutqualtinger.github.io/Donauinsel/
 
 ## Ergometer

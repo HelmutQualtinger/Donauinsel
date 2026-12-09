@@ -16,7 +16,7 @@
   let rec = null, recSrc = null, recState = 'new';       // new -> loading -> ready | failed
   function loadRec() {
     if (recState !== 'new' || !ctx) return; recState = 'loading';
-    fetch(REC_URL).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => ctx.decodeAudioData(b)).then(buf => { rec = buf; recState = 'ready' }).catch(() => { recState = 'failed' });
+    assetURL(REC_URL).then(fetch).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => ctx.decodeAudioData(b)).then(buf => { rec = buf; recState = 'ready' }).catch(() => { recState = 'failed' });
   }
   function startRec() {
     recSrc = ctx.createBufferSource(); recSrc.buffer = rec; recSrc.loop = true;

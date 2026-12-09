@@ -42,13 +42,14 @@
     return best || t0;
   }
 
-  const tex = (u) => new Promise((ok) => new THREE.TextureLoader().load(u, ok, undefined, () => ok(null)));
+  const tex = (u) => assetURL(u).then((src) => new Promise((ok) => new THREE.TextureLoader().load(src, ok, undefined, () => ok(null)))).catch(() => null);
+  const json = (u) => assetURL(u).then(fetch).then(r => r.json());
   const starCol = (bv) => { const c = Math.max(-.3, Math.min(1.8, bv)); return c < .4 ? [.62 + c * .5, .75 + c * .4, 1] : c < 1 ? [1, 1 - (c - .4) * .25, .88 - (c - .4) * .55] : [1, .85 - (c - 1) * .4, .55 - (c - 1) * .3] };
 
   async function init() {
     NS.loading = true;
     const [stars, lines, map, m31, m33, m51, moon] = await Promise.all([
-      fetch('assets/stars6.json').then(r => r.json()), fetch('assets/constellations.lines.json').then(r => r.json()),
+      json('assets/stars6.json'), json('assets/constellations.lines.json'),
       tex('assets/starmap_smooth.jpg'), tex('assets/m31.jpg'), tex('assets/m33.jpg'), tex('assets/m51.jpg'), tex('assets/moon_full.jpg')]);
     const G = new THREE.Group(); NS.eq = new THREE.Group(); NS.eq.matrixAutoUpdate = false; G.add(NS.eq); sky.add(G); NS.G = G;
     // Himmelskugel mit NASA-Sternkarte (RA 0h in der Bildmitte, RA nach links wachsend)

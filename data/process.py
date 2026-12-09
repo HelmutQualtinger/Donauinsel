@@ -383,3 +383,6 @@ img = Image.fromarray(vis); dr = ImageDraw.Draw(img)
 dr.line([((x - x0) / STEP, (z - z0) / STEP) for x, z in rp], fill=(255, 0, 0), width=1)
 for b in bridges: dr.line([((x - x0) / STEP, (z - z0) / STEP) for x, z in b['p']], fill=(255, 0, 255), width=2)
 img.transpose(Image.ROTATE_90).save('/tmp/scene_preview.png')
+
+from bundle_local import bundle                               # Kopien für den Start per file://
+bundle()

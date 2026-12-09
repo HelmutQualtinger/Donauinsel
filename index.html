@@ -213,6 +213,7 @@
 <div class="attr" data-i="#attr">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Höhen: Terrarium/AWS Terrain Tiles · Musik: J. Strauss II, Aufnahme U.S. Marine Band (gemeinfrei, Wikimedia Commons)</div>
 
 <script src="three.min.js"></script>
+<script src="filemode.js?v=1"></script>
 <script src="OrbitControls.js"></script>
 <script src="i18n.js?v=9"></script>
 <script src="vienna_models.js?v=6"></script>
@@ -335,9 +336,9 @@ let ldk=null;function setLoad(p,k,...a){$('loadfill').style.width=(p*100)+'%';if
 I18N.hooks.push(()=>{if(ldk)$('loadtxt').textContent=t(ldk[0],...ldk[1])});
 async function loadData(){
   setLoad(.05,'Lade scene.json …');
-  SC=await (await fetch('scene.json?v=2')).json();
+  SC=await (await fetch(await assetURL('scene.json?v=2'))).json();
   setLoad(.15,'Lade scene.bin (Gelände, Gebäude, Straßen) …');
-  const buf=await (await fetch('scene.bin?v=2')).arrayBuffer();
+  const buf=await (await fetch(await assetURL('scene.bin?v=2'))).arrayBuffer();
   const TY={uint16:Uint16Array,uint8:Uint8Array,float32:Float32Array,uint32:Uint32Array};
   for(const k in SC.bin){const m=SC.bin[k];DT[k]=new TY[m.dtype](buf,m.offset,m.count)}
   const g=SC.grid;NX=g.nx;NZ=g.nz;GX0=g.x0;GZ0=g.z0;STEP=g.step;YB=SC.waterLevel;
@@ -1516,8 +1517,8 @@ requestAnimationFrame(loop);
 })();
 </script>
 <script data-goatcounter="https://helmutqualtinger.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script src="night_sky.js?v=16"></script>
-<script src="music.js?v=13"></script>
+<script src="night_sky.js?v=17"></script>
+<script src="music.js?v=14"></script>
 <script src="shows.js?v=21"></script>
 <script src="ship.js?v=14"></script>
 <script src="fuchs_figur.js?v=20"></script>
